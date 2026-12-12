@@ -1,0 +1,70 @@
+{
+  "name": "forex-platform",
+  "version": "0.1.0",
+  "private": true,
+  "engines": { "node": "22.x || 24.x" },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "build:vercel": "node scripts/check-vercel-env.mjs && npm run db:generate:prod && next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "db:schemas": "node scripts/sync-prisma-schemas.mjs",
+    "db:generate": "prisma generate",
+    "db:generate:prod": "prisma generate --schema prisma/postgres/schema.prisma",
+    "db:migrate": "prisma migrate dev",
+    "db:migrate:prod": "node scripts/migrate-postgres.mjs",
+    "db:studio": "prisma studio",
+    "db:reset": "prisma migrate reset",
+    "create-admin": "tsx prisma/scripts/create-admin.ts",
+    "seed:content": "tsx scripts/seed-content.ts",
+    "seed:courses": "tsx scripts/seed-courses.ts",
+    "seed:fa": "tsx scripts/seed-localizations.ts",
+    "smoke:auth": "tsx scripts/smoke-auth.ts",
+    "smoke:content": "tsx scripts/smoke-content.ts",
+    "smoke:courses": "tsx scripts/smoke-courses.ts",
+    "smoke:s3": "tsx scripts/smoke-s3.ts",
+    "cleanup:uploads": "tsx scripts/cleanup-orphan-uploads.ts",
+    "cleanup:auth": "tsx scripts/cleanup-auth.ts"
+  },
+  "prisma": {
+    "seed": "node node_modules/tsx/dist/cli.mjs prisma/scripts/seed.ts"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.2",
+      "effect": "^3.22.1"
+    }
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
+    "@node-rs/argon2": "^2.2.2",
+    "@prisma/client": "^6.19.3",
+    "@tanstack/react-query": "^5.107.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.70.0",
+    "next": "16.4.5",
+    "prisma": "^6.19.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-markdown": "^10.1.0",
+    "rehype-sanitize": "^6.0.0",
+    "remark-gfm": "^4.0.1",
+    "tailwind-merge": "^3.7.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.5",
+    "tailwindcss": "^4",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+.next/
+storage/
+public/uploads/
+prisma/*.db*
+node_modules/
+*.tsbuildinfo

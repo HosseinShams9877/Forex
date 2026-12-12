@@ -1,0 +1,441 @@
+@import "tailwindcss";
+
+/*
+ * ============================================================================
+ *  DESIGN TOKENS — the ONE file that controls the whole look of the app.
+ * ============================================================================
+ *  - Semantic color variables live on :root (light) and [data-theme="dark"].
+ *  - The `@theme inline` block below aliases them into Tailwind's
+ *    `--color-*` namespace, which generates the utilities (bg-background,
+ *    text-foreground, border-border, …). "inline" means utilities reference
+ *    the semantic vars directly, so swapping a variable value at runtime
+ *    (themes) updates every utility instantly.
+ *  - Theme-independent tokens (radius, shadow, z-index, spacing) are declared
+ *    directly in `@theme` since they never change per theme.
+ *  - Components MUST NOT hardcode colors — everything routes through these
+ *    variables. Adding a theme = adding another [data-theme="x"] block.
+ * ============================================================================
+ */
+
+/* ============================ LIGHT THEME (default) ======================== */
+
+:root,
+[data-theme="light"] {
+  /* --- surfaces & text -------------------------------------------------- */
+  --background: #f6f8fc;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --surface-foreground: #0f172a;
+  --surface-muted: #eef2f7;
+  --muted: #475569;
+  --subtle: #56667b;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --input: #ffffff;
+  --overlay: rgb(15 23 42 / 0.5);
+  --scrim: rgb(15 23 42 / 0.55);
+
+  /* --- brand & feedback ------------------------------------------------- */
+  --primary: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --primary-hover: #1e40af;
+  --primary-active: #1e3a8a;
+  --primary-muted: #dbeafe;
+  --secondary: #eef2f7;
+  --secondary-foreground: #1e293b;
+  --secondary-hover: #dde4ec;
+  --accent: #0f766e;
+  --accent-foreground: #ffffff;
+  --success: #15803d;
+  --success-foreground: #ffffff;
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --danger: #b91c1c;
+  --danger-foreground: #ffffff;
+  --info: #0369a1;
+  --info-foreground: #ffffff;
+  --success-soft: #dcfce7;
+  --warning-soft: #fef3c7;
+  --danger-soft: #fee2e2;
+  --info-soft: #e0f2fe;
+
+  /* --- per-module accents (each product pillar has its own identity) ----- */
+  --analysis: #1d4ed8;
+  --analysis-foreground: #ffffff;
+  --trades: #6d28d9;
+  --trades-foreground: #ffffff;
+  --blog: #0f766e;
+  --blog-foreground: #ffffff;
+  --courses: #b45309;
+  --courses-foreground: #ffffff;
+
+  /* --- analytics chart series ------------------------------------------- */
+  --chart-1: #1d4ed8;
+  --chart-2: #0f766e;
+  --chart-3: #b45309;
+  --chart-4: #6d28d9;
+  --chart-5: #be123c;
+  --chart-6: #475569;
+
+  /* --- semantics -------------------------------------------------------- */
+  --ring: #2563eb;
+  --link: #1d4ed8;
+  --link-hover: #1e40af;
+  --skeleton: #e2e8f0;
+  --skeleton-highlight: #f1f5f9;
+  --disabled-foreground: #94a3b8;
+  --disabled-background: #eef2f7;
+
+  /* --- layout ----------------------------------------------------------- */
+  --container-page: 1200px;
+  --container-prose: 760px;
+  --container-narrow: 720px;
+
+  /* --- markdown article prose ------------------------------------------- */
+  --prose-body: #1e293b;
+  --prose-heading: #0f172a;
+  --prose-link: #1d4ed8;
+  --prose-code-bg: #eef2f7;
+  --prose-quote-border: #cbd5e1;
+  --prose-border: #e2e8f0;
+}
+
+/* ============================== DARK THEME ================================= */
+
+[data-theme="dark"] {
+  --background: #0b1120;
+  --foreground: #dbe3ef;
+  --surface: #101a2e;
+  --surface-foreground: #e2e8f0;
+  --surface-muted: #1b2740;
+  --muted: #94a3b8;
+  --subtle: #899ab3;
+  --border: #223149;
+  --border-strong: #3a4a68;
+  --input: #0d1626;
+  --overlay: rgb(2 6 23 / 0.7);
+  --scrim: rgb(2 6 23 / 0.75);
+
+  --primary: #3b82f6;
+  --primary-foreground: #081324;
+  --primary-hover: #60a5fa;
+  --primary-active: #2563eb;
+  --primary-muted: rgb(59 130 246 / 0.16);
+  --secondary: #1b2740;
+  --secondary-foreground: #dbe3ef;
+  --secondary-hover: #27375a;
+  --accent: #2dd4bf;
+  --accent-foreground: #052e2b;
+  --success: #4ade80;
+  --success-foreground: #052e16;
+  --warning: #f59e0b;
+  --warning-foreground: #1c1203;
+  --danger: #f87171;
+  --danger-foreground: #2c0606;
+  --info: #38bdf8;
+  --info-foreground: #062331;
+  --success-soft: rgb(74 222 128 / 0.14);
+  --warning-soft: rgb(245 158 11 / 0.14);
+  --danger-soft: rgb(248 113 113 / 0.14);
+  --info-soft: rgb(56 189 248 / 0.14);
+
+  --analysis: #60a5fa;
+  --analysis-foreground: #081324;
+  --trades: #a78bfa;
+  --trades-foreground: #130c28;
+  --blog: #2dd4bf;
+  --blog-foreground: #052e2b;
+  --courses: #f59e0b;
+  --courses-foreground: #1c1203;
+
+  --chart-1: #60a5fa;
+  --chart-2: #2dd4bf;
+  --chart-3: #f59e0b;
+  --chart-4: #a78bfa;
+  --chart-5: #fb7185;
+  --chart-6: #94a3b8;
+
+  --ring: #3b82f6;
+  --link: #60a5fa;
+  --link-hover: #93c5fd;
+  --skeleton: #1b2740;
+  --skeleton-highlight: #2a3a5c;
+  --disabled-foreground: #475569;
+  --disabled-background: #1b2740;
+
+  --prose-body: #cbd5e1;
+  --prose-heading: #f1f5f9;
+  --prose-link: #60a5fa;
+  --prose-code-bg: #1b2740;
+  --prose-quote-border: #3a4a68;
+  --prose-border: #223149;
+}
+
+/* ================== TAILWIND v4 THEME NAMESPACE WIRING ==================== */
+
+@theme inline {
+  /* colors → utilities: bg-*, text-*, border-*, fill-*, stroke-*, ring-* … */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+  --color-surface-muted: var(--surface-muted);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-overlay: var(--overlay);
+  --color-scrim: var(--scrim);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-primary-muted: var(--primary-muted);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-info-soft: var(--info-soft);
+
+  --color-analysis: var(--analysis);
+  --color-analysis-foreground: var(--analysis-foreground);
+  --color-trades: var(--trades);
+  --color-trades-foreground: var(--trades-foreground);
+  --color-blog: var(--blog);
+  --color-blog-foreground: var(--blog-foreground);
+  --color-courses: var(--courses);
+  --color-courses-foreground: var(--courses-foreground);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+
+  --color-ring: var(--ring);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+  --color-skeleton: var(--skeleton);
+  --color-skeleton-highlight: var(--skeleton-highlight);
+  --color-disabled-foreground: var(--disabled-foreground);
+  --color-disabled-background: var(--disabled-background);
+
+  /* fonts come from next/font (layout.tsx sets --font-sans / --font-mono) */
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+/* Theme-independent design tokens */
+@theme {
+  /* 4px spacing rhythm drives every p-*, m-*, gap-* utility */
+  --spacing: 0.25rem;
+
+  --radius-none: 0px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-full: 9999px;
+
+  --shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.1), 0 1px 2px -1px rgb(15 23 42 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(15 23 42 / 0.1), 0 2px 4px -2px rgb(15 23 42 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(15 23 42 / 0.1), 0 4px 6px -4px rgb(15 23 42 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(15 23 42 / 0.1), 0 8px 10px -6px rgb(15 23 42 / 0.1);
+
+  --z-index-dropdown: 1000;
+  --z-index-sticky: 1100;
+  --z-index-header: 1200;
+  --z-index-overlay: 1300;
+  --z-index-dialog: 1400;
+  --z-index-toast: 1500;
+  --z-index-tooltip: 1600;
+
+  /* Skeleton shimmer (keyframes live in @layer base) */
+  --animate-shimmer: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+/* ============================== BASE STYLES ================================ */
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    min-height: 100vh;
+  }
+
+  html[lang="fa"] body {
+    font-family: var(--font-persian), var(--font-sans), Arial, sans-serif;
+    line-height: 1.65;
+  }
+
+  /* Visible, token-backed focus everywhere */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--primary-muted);
+    color: var(--foreground);
+  }
+
+  /* Form controls inherit theme + token-based sizing */
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+  }
+
+  /* Accessible-loading shimmer */
+  @keyframes skeleton-shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ============================ MARKDOWN PROSE =============================== */
+/* Used by the content engine's MarkdownRenderer (phase 3+). Own rules rather
+   than a plugin so article styling stays in this single theme file. */
+
+@layer components {
+  .prose {
+    color: var(--prose-body);
+    line-height: 1.75;
+  }
+  .prose h1,
+  .prose h2,
+  .prose h3,
+  .prose h4 {
+    color: var(--prose-heading);
+    font-weight: 700;
+    line-height: 1.25;
+    margin-top: 1.75em;
+    margin-bottom: 0.6em;
+  }
+  .prose h1 {
+    font-size: 1.875rem;
+  }
+  .prose h2 {
+    font-size: 1.5rem;
+  }
+  .prose h3 {
+    font-size: 1.25rem;
+  }
+  .prose p,
+  .prose ul,
+  .prose ol,
+  .prose blockquote {
+    margin-top: 0.8em;
+    margin-bottom: 0.8em;
+  }
+  .prose a {
+    color: var(--prose-link);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .prose a:hover {
+    color: var(--link-hover);
+  }
+  .prose ul,
+  .prose ol {
+    padding-left: 1.5em;
+  }
+  .prose li {
+    margin-block: 0.3em;
+  }
+  .prose blockquote {
+    border-left: 3px solid var(--prose-quote-border);
+    padding-left: 1em;
+    color: var(--muted);
+    font-style: italic;
+  }
+  .prose code {
+    background-color: var(--prose-code-bg);
+    border-radius: var(--radius-sm);
+    padding: 0.15em 0.35em;
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 0.875em;
+  }
+  .prose pre {
+    background-color: var(--prose-code-bg);
+    border: 1px solid var(--prose-border);
+    border-radius: var(--radius-lg);
+    padding: 1em;
+    overflow-x: auto;
+    margin-block: 1em;
+  }
+  .prose pre code {
+    background: none;
+    padding: 0;
+  }
+  .prose img {
+    border-radius: var(--radius-lg);
+    margin-block: 1em;
+    max-width: 100%;
+    height: auto;
+  }
+  .prose hr {
+    border-color: var(--prose-border);
+    margin-block: 2em;
+  }
+  .prose table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-block: 1em;
+  }
+  .prose th,
+  .prose td {
+    border: 1px solid var(--prose-border);
+    padding: 0.5em 0.75em;
+    text-align: start;
+  }
+  .prose th {
+    background-color: var(--surface-muted);
+    font-weight: 600;
+  }
+}

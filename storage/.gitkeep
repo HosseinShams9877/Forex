@@ -1,0 +1,2 @@
+# Local file storage (dev). Each upload lives at <type>/<yyyy>/<mm>/<uuid>.<ext>
+# and is served through /api/files/[...key]. This directory stays empty in git.
