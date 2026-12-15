@@ -2,7 +2,8 @@ import { localizedMetadata } from "@/core/i18n/metadata";
 import { getTranslator } from "@/core/i18n/server";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GraduationCap } from "lucide-react";
+import { ArrowUpRight, GraduationCap } from "lucide-react";
+import { ButtonLink } from "@/core/ui/button";
 
 import { EmptyState } from "@/core/ui/empty-state";
 import { getSession } from "@/core/auth";
@@ -30,16 +31,14 @@ export default async function MyCoursesPage() {
   if (courses.length === 0) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("My courses")}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{t("My courses")}</h1>
         <EmptyState
           icon={GraduationCap}
+          className="rounded-2xl"
           title={t("You have not enrolled in a course yet")}
           description={t("Browse the catalog — every course comes with downloadable materials and lifetime access.")}
           action={
-            <Link
-              href="/courses"
-              className="text-sm font-medium text-link hover:underline"
-            >{t("Browse courses")}</Link>
+            <ButtonLink href="/courses" variant="outline" size="sm">{t("Browse courses")}</ButtonLink>
           }
         />
       </div>
@@ -47,27 +46,33 @@ export default async function MyCoursesPage() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("My courses")}</h1>
-        <p className="text-sm text-subtle">{t("Download links are personal: each one is checked against your enrollment, counted, and rate-limited.")}</p>
-      </div>
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{t("My courses")}</h1>
 
-      <div className="flex flex-col gap-8">
+      <div className="grid items-start gap-4 xl:grid-cols-2">
         {courses.map((course) => (
           <section
             key={course.courseId}
-            className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm"
+            className="min-w-0 space-y-4 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5"
           >
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <Link
-                href={`/courses/${course.slug}`}
-                className="text-lg font-semibold text-foreground hover:text-primary"
-              >
-                {course.title}
-              </Link>
-              <span className="text-xs text-subtle">{t("Enrolled")}{" "}{formatDate(course.enrolledAt, t.intl)}</span>
-            </div>
+            <header className="flex items-center gap-3 border-b border-border pb-4">
+              {course.coverImage ? (
+                // eslint-disable-next-line @next/next/no-img-element -- Uploaded covers have no fixed dimensions.
+                <img src={course.coverImage} alt="" loading="lazy" className="size-12 shrink-0 rounded-xl object-cover" />
+              ) : (
+                <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                  <GraduationCap className="size-5" aria-hidden="true" />
+                </span>
+              )}
+              <div className="min-w-0 flex-1 space-y-1">
+                <h2 className="font-semibold [overflow-wrap:anywhere]">
+                  <Link href={`/courses/${course.slug}`} className="inline-flex items-center gap-2 hover:text-primary">
+                    {course.title}<ArrowUpRight className="size-4 shrink-0 text-subtle rtl:-scale-x-100" aria-hidden="true" />
+                  </Link>
+                </h2>
+                <p className="text-xs text-subtle">{t("Enrolled")}{" "}{formatDate(course.enrolledAt, t.intl)}</p>
+              </div>
+            </header>
             <CourseFileList files={course.files} />
           </section>
         ))}

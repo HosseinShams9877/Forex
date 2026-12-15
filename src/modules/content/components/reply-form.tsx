@@ -2,6 +2,7 @@
 
 import { useTranslator } from "@/core/i18n/client";
 import { useState } from "react";
+import { Reply } from "lucide-react";
 
 import { CommentForm } from "./comment-form";
 
@@ -25,13 +26,13 @@ export function ReplyForm({ postId, parentId }: ReplyFormProps) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="self-start text-xs font-medium text-muted transition-colors hover:text-foreground"
-      >{t("Reply")}</button>
+        className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium text-link transition-colors hover:bg-surface-muted"
+      ><Reply aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />{t("Reply")}</button>
     );
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 rounded-xl bg-surface-muted p-3">
       <CommentForm postId={postId} parentId={parentId} canComment placeholder={t("Write a reply…")} />
       <button
         type="button"

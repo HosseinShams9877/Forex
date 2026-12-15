@@ -49,7 +49,7 @@ export default async function HomePage() {
   return (
     <div className="flex flex-col">
       <section className="border-b border-border bg-gradient-to-b from-surface-muted to-background">
-        <div className="mx-auto flex w-full max-w-[var(--container-page)] flex-col items-center gap-6 px-4 py-20 text-center">
+        <div className="flex w-full flex-col items-center gap-6 px-4 py-20 text-center">
           <span className="rounded-full border border-border-strong bg-surface px-4 py-1.5 text-xs font-medium text-muted">{t("Professional forex trading education")}</span>
           <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-foreground sm:text-5xl">{t("Trade the currency markets with clarity and discipline")}</h1>
           <p className="max-w-2xl text-base text-muted sm:text-lg">{t("Daily analysis, actionable trade ideas and structured courses — everything you need to build a consistent, professional trading process.")}</p>
@@ -67,7 +67,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[var(--container-page)] px-4 py-16">
+      <section className="w-full px-4 py-16">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {PILLARS.map((pillar) => {
             const Icon = pillar.icon;
@@ -93,7 +93,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[var(--container-page)] px-4 pb-16">
+      <section className="w-full px-4 pb-16">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           <LatestColumn title={t("Latest analysis")} href="/analysis" posts={latestAnalysis} />
           <LatestColumn title={t("Latest trade ideas")} href="/trades" posts={latestTrades} />
@@ -115,7 +115,7 @@ async function FeaturedCourses({ courses }: { courses: React.ComponentProps<type
   if (courses.length === 0) return null;
 
   return (
-    <section className="mx-auto w-full max-w-[var(--container-page)] px-4 py-16">
+    <section className="w-full px-4 py-16">
       <div className="flex items-baseline justify-between gap-4 pb-6">
         <h2 className="text-lg font-semibold text-foreground">{t("Featured courses")}</h2>
         <Link

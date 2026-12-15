@@ -44,7 +44,7 @@ export default async function CourseDetailPage({ params }: PageProps) {
   const csrf = session && !isOwner ? await getFormToken(session.session.id, `checkout:${course.id}`) : undefined;
 
   return (
-    <article className="mx-auto w-full max-w-[var(--container-prose)] px-4 py-10">
+    <article className="w-full px-4 py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeStructuredData({
         "@context": "https://schema.org", "@type": "Product", name: course.title,
         description: course.description, image: course.coverImage ?? undefined,

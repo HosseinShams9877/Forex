@@ -12,7 +12,7 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function RegisterPage({ searchParams }: PageProps<"/register">) {
   const t = await getTranslator();
   return (
-    <div className="mx-auto flex w-full max-w-[var(--container-narrow)] flex-col items-center px-4 py-16">
+    <div className="flex w-full flex-col items-center px-4 py-16">
       {/* Redirects authenticated users to /dashboard before the form renders. */}
       <GuestOnly>
         <Card className="w-full">

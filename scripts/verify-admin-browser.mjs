@@ -315,6 +315,12 @@ try {
   assert.deepEqual(await downloaded.body(), archive);
   pass("mock checkout grants the uploaded ZIP to the enrolled buyer");
 
+  await member.goto("/dashboard/orders");
+  const paidOrder = member.locator("#dashboard-content li").filter({ has: member.getByRole("heading", { name: courseTitle, exact: true }) });
+  await visible(paidOrder.getByText("Paid", { exact: true }));
+  await visible(paidOrder.getByRole("link", { name: "Go to my courses" }));
+  pass("the paid order appears in the student's order list");
+
   await admin.goto("/admin");
   await visible(admin.getByRole("link", { name: courseTitle, exact: true }).first());
   await visible(admin.getByRole("link", { name: "Student Verification", exact: true }));

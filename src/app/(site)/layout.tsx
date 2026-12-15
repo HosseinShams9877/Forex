@@ -30,7 +30,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <main id="site-main" tabIndex={-1} className="flex-1 scroll-mt-28">{children}</main>
 
       <footer className="border-t border-border py-8">
-        <div className="mx-auto flex w-full max-w-[var(--container-page)] flex-col items-center gap-2 px-4 text-sm text-subtle">
+        <div className="flex w-full flex-col items-center gap-2 px-4 text-sm text-subtle">
           <p>{t("Forex Platform — market analysis, trade ideas, and trader education.")}</p>
           <Link href="/about" className="text-link hover:underline">{t("About")}</Link>
           <p>

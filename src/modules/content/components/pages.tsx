@@ -87,7 +87,7 @@ export async function ContentPostPage({ type, pillarName, sectionSlug, postSlug 
   const canComment = can(viewer, "comment.write");
 
   return (
-    <article className="mx-auto w-full max-w-[var(--container-prose)] px-4 py-10">
+    <article className="w-full px-4 py-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: postJsonLd(post) }}

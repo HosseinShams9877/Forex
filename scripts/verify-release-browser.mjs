@@ -47,11 +47,21 @@ try {
   await click(member, "Create account");
   await member.waitForURL(pathIs("/dashboard"));
   await wait(member.getByRole("heading", { name: "Welcome back, Release" }));
+  const dashboardNav = member.getByRole("navigation", { name: "Student dashboard" });
+  assert.equal(await dashboardNav.locator('a[aria-current="page"]').textContent(), "Overview");
+  assert.ok(await dashboardNav.evaluate((nav) => {
+    const current = nav.querySelector('a[aria-current="page"]');
+    const inactive = nav.querySelector("a:not([aria-current])");
+    return Number.parseFloat(getComputedStyle(nav).borderTopWidth) > 0 &&
+      getComputedStyle(current).backgroundColor !== getComputedStyle(inactive).backgroundColor;
+  }), "the navigation has a visible frame and highlighted current page");
   for (const [path, title] of [
     ["courses", "My courses"], ["orders", "My orders"], ["comments", "My comments"], ["profile", "Profile"],
   ]) {
-    await member.goto(`/dashboard/${path}`);
+    await dashboardNav.getByRole("link", { name: title, exact: true }).click();
+    await member.waitForURL(pathIs(`/dashboard/${path}`));
     await wait(member.getByRole("heading", { level: 1, name: title, exact: true }));
+    assert.equal(await dashboardNav.locator('a[aria-current="page"]').textContent(), title);
   }
   assert.deepEqual(pageErrors, []);
   pass("a fresh account can open all four dashboard pages without browser errors");
@@ -167,6 +177,22 @@ try {
   const manifest = await publicPage.request.get("/manifest.webmanifest");
   assert.equal(manifest.status(), 200);
   pass("robots, sitemap and manifest are served and indexed routes exclude the dashboard");
+
+  await member.setViewportSize({ width: 360, height: 800 });
+  await member.emulateMedia({ colorScheme: "dark" });
+  await click(member, "فارسی");
+  await member.waitForFunction(() => document.documentElement.lang === "fa");
+  assert.equal(await member.locator("html").getAttribute("dir"), "rtl");
+  for (const path of ["/dashboard", "/dashboard/courses", "/dashboard/orders", "/dashboard/comments", "/dashboard/profile"]) {
+    await member.goto(path);
+    const activeLink = member.getByRole("navigation", { name: "داشبورد دانشجو" }).locator('a[aria-current="page"]');
+    await wait(activeLink);
+    assert.equal(await activeLink.getAttribute("href"), path);
+    assert.ok(await member.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} overflows in RTL`);
+  }
+  await member.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+  assert.deepEqual(pageErrors, []);
+  pass("dashboard tabs remain active, responsive and error-free in Persian RTL and dark mode");
   console.log(`${count} Phase 7 browser checks passed.`);
 } finally {
   await browser.close();

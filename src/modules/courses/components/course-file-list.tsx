@@ -29,16 +29,16 @@ export async function CourseFileList({ files }: CourseFileListProps) {
         <li key={file.id}>
           <a
             href={file.href}
-            className="flex items-center justify-between gap-3 rounded-md border border-border bg-surface px-4 py-3 text-sm transition-colors hover:border-border-strong hover:bg-surface-muted"
+            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl bg-surface-muted px-3 py-2.5 text-sm transition-colors hover:bg-primary/10"
           >
-            <span className="flex min-w-0 items-center gap-2.5">
+            <span className="flex min-w-0 flex-1 items-center gap-2.5">
               <Download className="size-4 shrink-0 text-primary" aria-hidden="true" />
-              <span className="truncate font-medium text-foreground">{file.title}</span>
+              <span className="font-medium text-foreground [overflow-wrap:anywhere]">{file.title}</span>
             </span>
-            <span className="flex shrink-0 items-center gap-3 text-subtle">
+            <span className="flex items-center gap-2 text-xs text-subtle">
               <span className="tabular-nums">{formatBytes(BigInt(file.sizeBytes))}</span>
               <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{file.downloadCount.toLocaleString()}{" "}{t("downloads")}</span>
+              <span className="tabular-nums">{file.downloadCount.toLocaleString(t.intl)}{" "}{t("downloads")}</span>
             </span>
           </a>
         </li>

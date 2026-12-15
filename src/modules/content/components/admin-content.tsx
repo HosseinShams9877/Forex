@@ -61,7 +61,7 @@ export async function AdminPostEditor({ segment, id }: { segment: string; id?: s
   const [sections, post] = await Promise.all([listEditorialSections(type), id ? getEditorialPost(type, id) : null]);
   if (id && !post) notFound();
   return (
-    <section className="max-w-3xl space-y-6">
+    <section className="w-full min-w-0 space-y-6">
       <Link href={path} className="text-sm text-link hover:underline">{t("Back to")} {t(typeLabels[type])}</Link>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{post ? t("Edit post") : t("New post")}</h1>

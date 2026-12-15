@@ -12,7 +12,7 @@ export const metadata = { robots: { index: false, follow: false } };
  */
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-[var(--container-page)] px-4 py-10">
+    <div className="w-full px-4 py-10">
       <Suspense
         fallback={
           <div className="flex flex-col gap-4" aria-busy="true">

@@ -60,7 +60,7 @@ export function CommentForm({ postId, parentId, canComment, placeholder }: Comme
         required
         aria-label={t("Comment")}
         aria-invalid={bodyError ? true : undefined}
-        placeholder={placeholder ?? "Add to the discussion…"}
+        placeholder={placeholder ?? t("Add to the discussion…")}
       />
       {bodyError && (
         <p className="text-xs text-danger" role="alert">

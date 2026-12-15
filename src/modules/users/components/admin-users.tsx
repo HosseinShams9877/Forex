@@ -27,7 +27,7 @@ export async function AdminUsers({ search, administrators = false }: { search: A
     <section className="space-y-6">
       <h1 className="text-2xl font-bold">{administrators ? t("Administrators") : t("Users")}</h1>
       {administrators && (
-        <section className="max-w-2xl space-y-3 rounded-lg border border-border bg-surface p-5">
+        <section className="w-full space-y-3 rounded-lg border border-border bg-surface p-5">
           <h2 className="text-lg font-semibold">{t("Create administrator")}</h2>
           <ManagementForm action={createAdministratorAction} label={t("Create account")}>
             <div className="grid w-full gap-3 sm:grid-cols-2">

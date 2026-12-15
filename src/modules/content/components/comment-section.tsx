@@ -1,4 +1,6 @@
 import { getTranslator } from "@/core/i18n/server";
+import { MessageSquare } from "lucide-react";
+import { Badge } from "@/core/ui/badge";
 import { CommentForm } from "./comment-form";
 import { CommentItem } from "./comment-item";
 import { ReplyForm } from "./reply-form";
@@ -26,33 +28,38 @@ export async function CommentSection({ postId, comments, canComment, signedOut }
   const total = comments.reduce((sum, comment) => sum + 1 + comment.replies.length, 0);
 
   return (
-    <section aria-labelledby="comments-heading" className="mt-12 flex flex-col gap-4">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 id="comments-heading" className="text-lg font-semibold text-foreground">{t("Comments")}<span className="ms-2 text-sm font-normal text-subtle">{total}</span>
-        </h2>
+    <section aria-labelledby="comments-heading" className="mt-12 space-y-5 border-t border-border pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <MessageSquare className="size-5 text-primary" aria-hidden="true" />
+          <h2 id="comments-heading" className="text-xl font-semibold text-foreground">{t("Comments")}</h2>
+          <Badge>{total.toLocaleString(t.intl)}</Badge>
+        </div>
         {count > 0 && total !== count && (
-          <span className="text-xs text-subtle">{count}{" "}{t("threads")}</span>
+          <span className="text-xs text-subtle">{count.toLocaleString(t.intl)}{" "}{t("threads")}</span>
         )}
       </div>
+
+      {signedOut ? (
+        <p className="rounded-xl border border-border bg-surface-muted px-4 py-3 text-sm text-muted">
+          <a href="/login" className="font-medium text-link underline-offset-4 hover:underline">{t("Sign in")}</a>{" "}{t("to join the discussion.")}
+        </p>
+      ) : canComment && (
+        <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+          <CommentForm postId={postId} canComment />
+        </div>
+      )}
 
       {comments.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border-strong bg-surface px-4 py-6 text-sm text-muted">{t("No comments yet. Start the conversation.")}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="space-y-3">
           {comments.map((comment) => (
-            <li key={comment.id} className="flex flex-col gap-2">
-              <CommentItem comment={comment} />
-              {canComment && <ReplyForm postId={postId} parentId={comment.id} />}
+            <li key={comment.id}>
+              <CommentItem comment={comment} actions={canComment && <ReplyForm postId={postId} parentId={comment.id} />} />
             </li>
           ))}
         </ul>
-      )}
-
-      {signedOut ? (
-        <p className="text-sm text-muted">
-          <a href="/login" className="font-medium text-link underline-offset-4 hover:underline">{t("Sign in")}</a>{" "}{t("to join the discussion.")}</p>
-      ) : (
-        <CommentForm postId={postId} canComment={canComment} />
       )}
     </section>
   );

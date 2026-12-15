@@ -51,7 +51,7 @@ export async function AdminCourseEditor({ id }: { id?: string }) {
   const price = course ? (course.priceCents / currencyFactor(currency)).toFixed(currencyFractionDigits(currency)) : undefined;
 
   return (
-    <section className="max-w-3xl space-y-6">
+    <section className="w-full min-w-0 space-y-6">
       <Link href="/admin/courses" className="text-sm text-link hover:underline">{t("Back to courses")}</Link>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{course ? t("Edit course") : t("New course")}</h1>

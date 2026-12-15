@@ -4,7 +4,7 @@ import Link from "next/link";
 export default async function NotFound() {
   const t = await getTranslator();
   return (
-    <div className="mx-auto flex max-w-[var(--container-narrow)] flex-col items-center gap-4 px-4 py-20 text-center">
+    <div className="flex w-full flex-col items-center gap-4 px-4 py-20 text-center">
       <p className="text-sm font-semibold text-primary">404</p>
       <h1 className="text-2xl font-bold text-foreground">{t("Page not found")}</h1>
       <p className="text-sm text-subtle">{t("The page you are looking for does not exist or was moved.")}</p>

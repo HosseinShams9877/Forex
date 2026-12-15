@@ -25,7 +25,7 @@ export default async function CoursesPage() {
   const courses = await listActiveCourses(t.locale);
 
   return (
-    <div className="mx-auto w-full max-w-[var(--container-page)] px-4 py-12">
+    <div className="w-full px-4 py-12">
       <div className="flex flex-col gap-3 pb-8">
         <h1 className="text-3xl font-bold tracking-tight text-foreground">{t("Courses")}</h1>
         <p className="max-w-2xl text-muted">{t("Structured trading programs with downloadable materials and lifetime access — bought once, yours forever.")}</p>

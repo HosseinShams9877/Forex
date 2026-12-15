@@ -2,17 +2,24 @@ import { getTranslator } from "@/core/i18n/server";
 import { localized } from "@/core/i18n/content";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Receipt } from "lucide-react";
 
 import { can, getSession } from "@/core/auth";
 import { OrderStatus } from "@/core/db/generated/enums";
 import { formatDate } from "@/core/lib/datetime";
 import { formatMoney } from "@/core/lib/money";
-import { Button, Input, Pagination, TableWrapper, Table, THead, TBody, TR, TH, TD } from "@/core/ui";
+import { Badge, Button, ButtonLink, EmptyState, Input, Pagination, TableWrapper, Table, THead, TBody, TR, TH, TD, type BadgeProps } from "@/core/ui";
 import { orderFiltersSchema } from "../lib/schemas";
 import { listAdminOrders, listMyOrders } from "../server/queries";
 import { GrantEnrollmentForm, OrderActionForm } from "./order-action-form";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
+const orderBadges: Record<OrderStatus, { label: string; tone: BadgeProps["tone"] }> = {
+  PAID: { label: "Paid", tone: "success" },
+  PENDING: { label: "Pending", tone: "warning" },
+  FAILED: { label: "Failed", tone: "danger" },
+  REFUNDED: { label: "Refunded", tone: "neutral" },
+};
 
 export async function MyOrders({ searchParams }: { searchParams: Search }) {
   const t = await getTranslator();
@@ -23,28 +30,39 @@ export async function MyOrders({ searchParams }: { searchParams: Search }) {
   const page = parsed.data?.page ?? 1;
   const { orders, pages } = await listMyOrders(user, page);
   return (
-    <section className="flex flex-col gap-5">
-      <h1 className="text-2xl font-bold">{t("My orders")}</h1>
-      {orders.length === 0 && <p>{t("No orders on this page.")}{" "}<Link href="/courses" className="text-link underline">{t("Browse courses")}</Link></p>}
-      {orders.map((order) => (
-        <article key={order.id} className="flex flex-wrap items-start justify-between gap-4 rounded-lg border border-border bg-surface p-5">
-          <div>
-            <h2 className="font-semibold">{localized(t.locale, order.course.title, order.course.titleFa)}</h2>
-            <p className="text-sm text-subtle">{order.orderNumber} · {formatDate(order.createdAt, t.intl)}</p>
-            {order.status === "FAILED" && search.failed === order.id && (
-              <p role="status" className="text-sm text-danger">{t("Payment failed. You can try again.")}</p>
-            )}
-          </div>
-          <div className="flex flex-col gap-2">
-            <p>{formatMoney({ amount: order.amountCents, currency: order.currency }, t.intl)} · {t(order.status)}</p>
-            {order.status === "FAILED" || order.status === "PENDING" ? (
-              <OrderActionForm kind="retry" id={order.id} />
-            ) : (
-              <Link href="/dashboard/courses" className="text-sm text-link underline">{t("Go to my courses")}</Link>
-            )}
-          </div>
-        </article>
-      ))}
+    <section className="space-y-6">
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("My orders")}</h1>
+      {orders.length === 0 ? (
+        <EmptyState icon={Receipt} className="rounded-2xl" title={t("No orders on this page.")}
+          action={<ButtonLink href="/courses" variant="outline" size="sm">{t("Browse courses")}</ButtonLink>} />
+      ) : (
+        <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+          {orders.map((order) => (
+            <li key={order.id} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-4 py-4 sm:items-center sm:px-6">
+              <div className="min-w-0 grow basis-48 space-y-1">
+                <h2 className="font-semibold [overflow-wrap:anywhere]">{localized(t.locale, order.course.title, order.course.titleFa)}</h2>
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-subtle">
+                  <bdi>{order.orderNumber}</bdi><span aria-hidden="true">·</span>
+                  <time dateTime={order.createdAt.toISOString()}>{formatDate(order.createdAt, t.intl)}</time>
+                </p>
+                {order.status === "FAILED" && search.failed === order.id && (
+                  <p role="status" className="text-sm text-danger">{t("Payment failed. You can try again.")}</p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Badge tone={orderBadges[order.status].tone}>
+                  {t.locale === "fa" ? t(order.status) : orderBadges[order.status].label}
+                </Badge>
+                <bdi className="font-semibold tabular-nums">{formatMoney({ amount: order.amountCents, currency: order.currency }, t.intl)}</bdi>
+                {(order.status === "FAILED" || order.status === "PENDING") && <OrderActionForm kind="retry" id={order.id} />}
+                {(order.status === "PAID" || order.status === "REFUNDED") && (
+                  <Link href="/dashboard/courses" className="text-xs font-medium text-link underline-offset-4 hover:underline">{t("Go to my courses")}</Link>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
       <Pagination basePath="/dashboard/orders" page={page} totalPages={pages} />
     </section>
   );

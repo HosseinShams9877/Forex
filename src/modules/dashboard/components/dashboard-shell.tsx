@@ -1,34 +1,37 @@
+import Link from "next/link";
+import { ArrowUpRight, LayoutDashboard } from "lucide-react";
 import { getTranslator } from "@/core/i18n/server";
 import { LanguageSwitch } from "@/core/i18n/language-switch";
-import Link from "next/link";
 import { getSession, isEditor } from "@/core/auth";
 import { ThemeSwitcher } from "@/core/ui";
 import { LogoutButton } from "@/modules/auth";
-
-const links = [
-  { href: "/dashboard", label: "Overview" },
-  { href: "/dashboard/courses", label: "My courses" },
-  { href: "/dashboard/orders", label: "My orders" },
-  { href: "/dashboard/comments", label: "My comments" },
-  { href: "/dashboard/profile", label: "Profile" },
-] as const;
+import { DashboardNavigation } from "./dashboard-navigation";
 
 export async function DashboardShell({ children }: { children: React.ReactNode }) {
   const t = await getTranslator();
   const session = await getSession();
   if (!session) return null;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <a href="#dashboard-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded-md focus:bg-surface focus:p-2">{t("Skip to main content")}</a>
-      <header className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
-        <nav aria-label={t("Student dashboard")} className="me-auto flex flex-wrap items-center gap-1">
-          {links.map(({ href, label }) => <Link className="rounded-md px-2 py-1.5 text-sm text-link hover:bg-surface-muted" key={href} href={href}>{t(label)}</Link>)}
-          {isEditor(session.user) && <Link href="/admin" className="rounded-md px-2 py-1.5 text-sm text-link hover:bg-surface-muted">{t("Administration")}</Link>}
-        </nav>
-        <Link href="/" className="px-2 text-sm text-link hover:underline">{t("View site")}</Link>
-        <ThemeSwitcher />
-        <LanguageSwitch />
-        <LogoutButton />
+      <header className="space-y-4 border-b border-border pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 font-semibold text-foreground">
+            <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary"><LayoutDashboard className="size-4" aria-hidden="true" /></span>
+            {t("Student dashboard")}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {isEditor(session.user) && <Link href="/admin" className="rounded-lg px-2.5 py-2 text-sm font-medium text-link hover:bg-surface-muted">{t("Administration")}</Link>}
+            <Link href="/" className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-link hover:bg-surface-muted">
+              {t("View site")}<ArrowUpRight aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
+            </Link>
+            <ThemeSwitcher />
+            <LanguageSwitch />
+            <LogoutButton />
+          </div>
+        </div>
+        <DashboardNavigation />
       </header>
       <main id="dashboard-content" tabIndex={-1}>{children}</main>
     </div>

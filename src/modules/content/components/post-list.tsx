@@ -22,7 +22,7 @@ export async function PostList({ model, heading }: PostListProps) {
   const basePath = `/${segmentForType(model.type)}`;
 
   return (
-    <div className="mx-auto w-full max-w-[var(--container-page)] px-4 py-10">
+    <div className="w-full px-4 py-10">
       <header className="mb-6 flex flex-col gap-2">
         <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{heading}</h1>
         <p className="text-muted">

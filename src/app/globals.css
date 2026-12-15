@@ -86,11 +86,6 @@
   --disabled-foreground: #94a3b8;
   --disabled-background: #eef2f7;
 
-  /* --- layout ----------------------------------------------------------- */
-  --container-page: 1200px;
-  --container-prose: 760px;
-  --container-narrow: 720px;
-
   /* --- markdown article prose ------------------------------------------- */
   --prose-body: #1e293b;
   --prose-heading: #0f172a;

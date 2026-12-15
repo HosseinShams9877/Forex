@@ -15,7 +15,7 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function AboutPage() {
   const t = await getTranslator();
   return (
-    <article className="mx-auto w-full max-w-[var(--container-prose)] space-y-4 px-4 py-12">
+    <article className="w-full space-y-4 px-4 py-12">
       <h1 className="text-3xl font-bold">{t("About")}{" "}{publicConfig.appName}</h1>
       <p className="text-muted">{t("Read market analysis, trade ideas and educational articles. Download purchased courses from your dashboard.")}</p>
       <ul className="list-disc space-y-2 ps-5 text-link">
