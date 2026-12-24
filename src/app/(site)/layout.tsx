@@ -21,7 +21,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <Link
             key={link.href}
             href={link.href}
-            className="rounded-md px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
+            className="whitespace-nowrap rounded-md px-1 py-2 text-xs font-medium sm:px-3 sm:text-sm text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
           >
             {t(link.label)}
           </Link>

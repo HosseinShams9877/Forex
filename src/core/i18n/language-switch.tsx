@@ -14,7 +14,7 @@ export function LanguageSwitch() {
       <input type="hidden" name="next" value={pathname} />
       <button type="submit" name="locale" value={locale === "fa" ? "en" : "fa"}
         lang={locale === "fa" ? "en" : "fa"}
-        className="whitespace-nowrap rounded-md border border-border px-2 py-1 text-sm text-link hover:bg-surface-muted">
+        className="whitespace-nowrap rounded-md border border-border px-1.5 py-1 text-xs text-link sm:px-2 sm:text-sm hover:bg-surface-muted">
         {locale === "fa" ? "English" : "فارسی"}
       </button>
     </form>
