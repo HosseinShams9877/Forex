@@ -3,7 +3,7 @@ import { can, getSession } from "@/core/auth";
 import { generateToken, hmacHex, verifyHmacHex } from "@/core/lib/crypto";
 import { isSameOriginPost } from "@/core/lib/origin-check";
 import { consumeRateLimit } from "@/core/lib/rate-limit";
-import { buildKey, getStorage, IntegrityError, MAX_VIDEO_BYTES, maxUploadSize, NotFoundError, tmpKey } from "@/modules/storage";
+import { buildKey, databaseUploadLimit, getStorage, IntegrityError, MAX_VIDEO_BYTES, maxUploadSize, NotFoundError, tmpKey } from "@/modules/storage";
 
 const video = z.object({ extension: z.enum(["mp4", "webm"]), size: z.number().int().positive().max(MAX_VIDEO_BYTES) });
 const inputSchema = z.discriminatedUnion("step", [
@@ -24,6 +24,7 @@ export async function POST(request: Request) {
   const parsed = inputSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return error("Choose a supported video up to 200 MB.", 400);
   const input = parsed.data;
+  if (input.size > databaseUploadLimit()) return error("Files can be up to 4 MB with database storage.", 413);
   if (input.size > maxUploadSize()) return error("File is too large.", 413);
 
   try {

@@ -3,7 +3,7 @@
  * barrel (src may not reach into lib/ subpaths — see eslint.config.mjs).
  */
 
-export { createLocalStorage, getStorage } from "./lib/factory";
+export { createLocalStorage, databaseUploadLimit, getStorage } from "./lib/factory";
 export { storeCoverImage, storePostVideo, readLocalCoverImage, getVideoStorage } from "./lib/covers";
 export { LocalStorage } from "./lib/local";
 export {

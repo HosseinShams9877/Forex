@@ -516,6 +516,7 @@ export type DownloadEventCreateOrConnectWithoutUserInput = {
 
 export type DownloadEventCreateManyUserInputEnvelope = {
   data: Prisma.DownloadEventCreateManyUserInput | Prisma.DownloadEventCreateManyUserInput[]
+  skipDuplicates?: boolean
 }
 
 export type DownloadEventUpsertWithWhereUniqueWithoutUserInput = {
@@ -572,6 +573,7 @@ export type DownloadEventCreateOrConnectWithoutCourseInput = {
 
 export type DownloadEventCreateManyCourseInputEnvelope = {
   data: Prisma.DownloadEventCreateManyCourseInput | Prisma.DownloadEventCreateManyCourseInput[]
+  skipDuplicates?: boolean
 }
 
 export type DownloadEventUpsertWithWhereUniqueWithoutCourseInput = {
@@ -615,6 +617,7 @@ export type DownloadEventCreateOrConnectWithoutCourseFileInput = {
 
 export type DownloadEventCreateManyCourseFileInputEnvelope = {
   data: Prisma.DownloadEventCreateManyCourseFileInput | Prisma.DownloadEventCreateManyCourseFileInput[]
+  skipDuplicates?: boolean
 }
 
 export type DownloadEventUpsertWithWhereUniqueWithoutCourseFileInput = {
@@ -1486,6 +1489,7 @@ export type DownloadEventCreateManyArgs<ExtArgs extends runtime.Types.Extensions
    * The data used to create many DownloadEvents.
    */
   data: Prisma.DownloadEventCreateManyInput | Prisma.DownloadEventCreateManyInput[]
+  skipDuplicates?: boolean
 }
 
 /**
@@ -1504,6 +1508,7 @@ export type DownloadEventCreateManyAndReturnArgs<ExtArgs extends runtime.Types.E
    * The data used to create many DownloadEvents.
    */
   data: Prisma.DownloadEventCreateManyInput | Prisma.DownloadEventCreateManyInput[]
+  skipDuplicates?: boolean
   /**
    * Choose, which related nodes to fetch as well
    */

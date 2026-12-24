@@ -501,5 +501,7 @@
   "Review news from its editor.": "خبر را از داخل ویرایشگر آن بررسی کنید.",
   "Return the news item to draft before deleting it.": "پیش از حذف، خبر را به پیش‌نویس برگردانید.",
   "The default news section is required.": "بخش پیش‌فرض اخبار روز باید باقی بماند.",
-  "Choose a supported video up to 200 MB.": "ویدیوی MP4 یا WebM تا ۲۰۰ مگابایت انتخاب کنید."
+  "Choose a supported video up to 200 MB.": "ویدیوی MP4 یا WebM تا ۲۰۰ مگابایت انتخاب کنید.",
+  "Files can be up to 4 MB with database storage.": "در حالت ذخیره‌سازی در پایگاه داده، حداکثر حجم هر فایل ۴ مگابایت است.",
+  "MP4 or WebM, up to 4 MB.": "MP4 یا WebM تا ۴ مگابایت."
 }

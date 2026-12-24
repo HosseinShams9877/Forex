@@ -45,11 +45,7 @@ const envSchema = z.object({
   PAYMENTS_CURRENCY: z.string().default("USD"),
 
   // --- storage ------------------------------------------------------------------
-  // `local` is the default (dev); `s3` is enabled in production. The S3 keys
-  // are required only when the driver is s3 — the storage module fails loudly
-  // on getStorage() if they are missing, so a misconfigured deployment never
-  // silently writes to a local disk instead of the bucket.
-  STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
+  STORAGE_DRIVER: z.enum(["local", "s3", "database"]).default("local"),
   S3_ENDPOINT: z.string().url().optional(),
   S3_REGION: z.string().min(1).optional(),
   S3_BUCKET: z.string().min(1).optional(),
@@ -69,9 +65,26 @@ const envSchema = z.object({
 });
 
 const vercelHost = process.env.VERCEL_ENV === "production"
-  ? process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL
+  ? process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL
   : process.env.VERCEL_URL;
-const parsed = envSchema.safeParse({ ...process.env, APP_URL: process.env.APP_URL || (vercelHost ? `https://${vercelHost}` : undefined) });
+const onVercel = process.env.VERCEL === "1" || Boolean(process.env.VERCEL_ENV);
+const storageDriver = process.env.STORAGE_DRIVER;
+const cloudStorageConfigured = Boolean(process.env.S3_ENDPOINT?.trim());
+const parsed = envSchema.safeParse({
+  ...process.env,
+  APP_URL: process.env.APP_URL || (vercelHost ? `https://${vercelHost}` : undefined),
+  STORAGE_DRIVER: onVercel && (!storageDriver || storageDriver === "local" || (storageDriver === "s3" && !cloudStorageConfigured))
+    ? "database"
+    : storageDriver,
+  S3_ENDPOINT: process.env.S3_ENDPOINT?.trim() || undefined,
+  S3_REGION: process.env.S3_REGION?.trim() || undefined,
+  S3_BUCKET: process.env.S3_BUCKET?.trim() || undefined,
+  S3_ACCESS_KEY_ID: process.env.S3_ACCESS_KEY_ID?.trim() || undefined,
+  S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY?.trim() || undefined,
+  S3_PUBLIC_BASE_URL: process.env.S3_PUBLIC_BASE_URL?.trim() || undefined,
+  PAYMENTS_SANDBOX: onVercel && process.env.VERCEL_ENV === "production" ? "false"
+    : process.env.PAYMENTS_SANDBOX ?? (onVercel ? "false" : undefined),
+});
 
 if (!parsed.success) {
   const issues = parsed.error.issues

@@ -424,6 +424,7 @@ export type CourseIncludeItemCreateOrConnectWithoutCourseInput = {
 
 export type CourseIncludeItemCreateManyCourseInputEnvelope = {
   data: Prisma.CourseIncludeItemCreateManyCourseInput | Prisma.CourseIncludeItemCreateManyCourseInput[]
+  skipDuplicates?: boolean
 }
 
 export type CourseIncludeItemUpsertWithWhereUniqueWithoutCourseInput = {
@@ -1198,6 +1199,7 @@ export type CourseIncludeItemCreateManyArgs<ExtArgs extends runtime.Types.Extens
    * The data used to create many CourseIncludeItems.
    */
   data: Prisma.CourseIncludeItemCreateManyInput | Prisma.CourseIncludeItemCreateManyInput[]
+  skipDuplicates?: boolean
 }
 
 /**
@@ -1216,6 +1218,7 @@ export type CourseIncludeItemCreateManyAndReturnArgs<ExtArgs extends runtime.Typ
    * The data used to create many CourseIncludeItems.
    */
   data: Prisma.CourseIncludeItemCreateManyInput | Prisma.CourseIncludeItemCreateManyInput[]
+  skipDuplicates?: boolean
   /**
    * Choose, which related nodes to fetch as well
    */

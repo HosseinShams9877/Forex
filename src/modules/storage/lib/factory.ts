@@ -1,6 +1,7 @@
 import { env } from "@/core/config/env";
 
 import { LocalStorage } from "./local";
+import { DatabaseStorage, MAX_DATABASE_FILE_BYTES } from "./database";
 import type { FileStorage } from "./types";
 
 /**
@@ -19,9 +20,14 @@ export function getStorage(): Promise<FileStorage> {
     driverPromise =
       env.STORAGE_DRIVER === "s3"
         ? import("./s3").then(({ S3Storage }) => new S3Storage())
-        : Promise.resolve(new LocalStorage(env.STORAGE_LOCAL_DIR));
+        : Promise.resolve(env.STORAGE_DRIVER === "database" ? new DatabaseStorage() : new LocalStorage(env.STORAGE_LOCAL_DIR));
   }
   return driverPromise;
+}
+
+/** Limit the uploaded file before transferring it to the server. */
+export function databaseUploadLimit(): number {
+  return env.STORAGE_DRIVER === "database" ? MAX_DATABASE_FILE_BYTES : Infinity;
 }
 
 /**

@@ -3,7 +3,7 @@ import { can, getSession } from "@/core/auth";
 import { generateToken } from "@/core/lib/crypto";
 import { isSameOriginPost } from "@/core/lib/origin-check";
 import { consumeRateLimit } from "@/core/lib/rate-limit";
-import { getStorage, maxUploadSize, signCourseUpload, tmpKey, validateUpload } from "@/modules/storage";
+import { databaseUploadLimit, getStorage, maxUploadSize, signCourseUpload, tmpKey, validateUpload } from "@/modules/storage";
 
 const prepare = z.object({ filename: z.string().min(1).max(255), size: z.number().int().positive().max(2_147_483_648) });
 const respond = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -16,6 +16,7 @@ export async function POST(request: Request) {
   const input = prepare.safeParse(await request.json().catch(() => null));
   if (!input.success) return respond({ error: "Choose a ZIP file." }, 400);
   const { filename, size } = input.data;
+  if (size > databaseUploadLimit()) return respond({ error: "Files can be up to 4 MB with database storage." }, 413);
   const rejection = validateUpload({ purpose: "course-file", filename, sniffedMimeType: "application/zip", sizeBytes: size });
   if (rejection || size > maxUploadSize()) return respond({ error: rejection?.message ?? "File is too large." }, rejection?.status ?? 413);
 

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:vercel": "node scripts/check-vercel-env.mjs && npm run db:generate:prod && next build",
+    "build:vercel": "node scripts/check-vercel-env.mjs && npm run db:generate:prod && node scripts/migrate-postgres.mjs --production-build && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",

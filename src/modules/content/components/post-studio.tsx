@@ -29,6 +29,7 @@ type Props = {
   typeLabel: string;
   statuses: Status[];
   news: boolean;
+  databaseMedia: boolean;
   sections: { id: string; name: string }[];
   post: StudioPost | null;
   /** Server-rendered secondary actions (delete draft, …). */
@@ -96,7 +97,7 @@ function words(text: string) {
   return text.replace(/!\[[^\]]*\]\([^)]*\)/g, " ").split(/\s+/).filter(Boolean).length;
 }
 
-export function PostStudio({ action, backHref, typeLabel, sections, post, statuses, news, children }: Props) {
+export function PostStudio({ action, backHref, typeLabel, sections, post, statuses, news, databaseMedia, children }: Props) {
   const t = useTranslator();
   const formRef = useRef<HTMLFormElement>(null);
   const formId = useId();
@@ -258,7 +259,7 @@ export function PostStudio({ action, backHref, typeLabel, sections, post, status
             </dl>
           </Panel>
 
-          <VideoPanel video={video} onChange={touch(setVideo)} track={trackUpload} />
+          <VideoPanel video={video} onChange={touch(setVideo)} track={trackUpload} databaseMedia={databaseMedia} />
 
           {gallery.length > 0 && (
             <Panel title={t("Images in this post")} icon={<Images className="size-3.5" aria-hidden />}>
@@ -407,7 +408,12 @@ function ProgressBar({ value }: { value: number }) {
 
 /* ── Video ─────────────────────────────────────────────────────────── */
 
-function VideoPanel({ video, onChange, track }: { video: string; onChange: (url: string) => void; track: <R>(work: Promise<R>) => Promise<R> }) {
+function VideoPanel({ video, onChange, track, databaseMedia }: {
+  video: string;
+  onChange: (url: string) => void;
+  track: <R>(work: Promise<R>) => Promise<R>;
+  databaseMedia: boolean;
+}) {
   const t = useTranslator();
   const inputId = useId();
   const hosted = video.startsWith("/api/files/videos/");
@@ -461,7 +467,7 @@ function VideoPanel({ video, onChange, track }: { video: string; onChange: (url:
               <>
                 <Video className="size-5 text-muted" aria-hidden />
                 <span className="text-xs font-medium">{t("Drop a video or click to upload")}</span>
-                <span className="text-[11px] text-subtle">{t("MP4 or WebM, up to 200 MB.")}</span>
+                <span className="text-[11px] text-subtle">{t(databaseMedia ? "MP4 or WebM, up to 4 MB." : "MP4 or WebM, up to 200 MB.")}</span>
               </>
             )}
             <input id={inputId} type="file" accept={VIDEO_ACCEPT} className="sr-only" disabled={progress !== null}

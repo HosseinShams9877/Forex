@@ -1,13 +1,12 @@
 /**
- * Dev-only maintenance: deletes orphaned upload staging objects.
+ * Maintenance for orphaned uploads on disk or in PostgreSQL.
  *
  * `/api/uploads` parks every accepted file at `tmp/<uploadId>`, and
  * `addCourseFile` promotes (then deletes) the one it consumes. Anything left
  * behind — an abandoned form, a crash between upload and promote, a rejected
  * title — sits there forever. This script sweeps it.
  *
- * It is deliberately NOT wired to a cron or a build step:tmp/ objects have no
- * database row, so their age is read from the filesystem mtime and the sweep
+ * On disk their age is read from the filesystem mtime. The sweep
  * is run by hand (`npx tsx scripts/cleanup-orphan-uploads.ts --hours=2`,
  * default 6 hours). Nothing under `tmp/` is ever served by the egress route,
  * so an old object is wasted disk, not a security hole.
@@ -26,6 +25,18 @@ async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const root = resolve(env.STORAGE_LOCAL_DIR, "tmp");
   const cutoff = Date.now() - hours * 60 * 60 * 1000;
+
+  if (env.STORAGE_DRIVER === "database") {
+    const { prisma } = await import("../src/core/db");
+    try {
+      const where = { key: { startsWith: "tmp/" }, createdAt: { lte: new Date(cutoff) } };
+      const count = dryRun ? await prisma.mediaObject.count({ where }) : (await prisma.mediaObject.deleteMany({ where })).count;
+      console.log(`Database tmp sweep: ${dryRun ? "would remove" : "removed"} ${count}.`);
+    } finally {
+      await prisma.$disconnect();
+    }
+    return;
+  }
 
   let entries: string[];
   try {

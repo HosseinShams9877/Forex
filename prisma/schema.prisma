@@ -20,7 +20,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -348,4 +348,14 @@ model DownloadEvent {
   @@index([userId, createdAt])
   @@index([courseFileId, createdAt])
   @@index([createdAt])
+}
+
+// Small persistent uploads for serverless deployments without an object bucket.
+model MediaObject {
+  key       String   @id
+  mimeType  String
+  sizeBytes BigInt
+  checksum  String
+  bytes     Bytes
+  createdAt DateTime @default(now())
 }

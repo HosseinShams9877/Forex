@@ -82,3 +82,8 @@ export type Enrollment = Prisma.EnrollmentModel
  * 
  */
 export type DownloadEvent = Prisma.DownloadEventModel
+/**
+ * Model MediaObject
+ * 
+ */
+export type MediaObject = Prisma.MediaObjectModel

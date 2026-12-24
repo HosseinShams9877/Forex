@@ -993,6 +993,7 @@ export type LoginThrottleCreateManyArgs<ExtArgs extends runtime.Types.Extensions
    * The data used to create many LoginThrottles.
    */
   data: Prisma.LoginThrottleCreateManyInput | Prisma.LoginThrottleCreateManyInput[]
+  skipDuplicates?: boolean
 }
 
 /**
@@ -1011,6 +1012,7 @@ export type LoginThrottleCreateManyAndReturnArgs<ExtArgs extends runtime.Types.E
    * The data used to create many LoginThrottles.
    */
   data: Prisma.LoginThrottleCreateManyInput | Prisma.LoginThrottleCreateManyInput[]
+  skipDuplicates?: boolean
 }
 
 /**

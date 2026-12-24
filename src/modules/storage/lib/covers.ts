@@ -17,7 +17,7 @@ const extensionByMime: Record<string, string> = {
 
 export async function storeCoverImage(file: File, fileId: string, mimeType: string) {
   const key = buildKey("cover-image", { fileId, ext: extensionByMime[mimeType] ?? "" });
-  if (env.STORAGE_DRIVER === "s3") {
+  if (env.STORAGE_DRIVER !== "local") {
     await (await getStorage()).put(key, file.stream(), { mimeType, sizeBytes: BigInt(file.size), checksum: null });
   } else {
     const directory = localRoot();

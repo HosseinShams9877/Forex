@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ArrowUpRight, FileText, Newspaper, Plus } from "lucide-react";
 import { fullName, requireWorkspaceAccess } from "@/core/auth";
 import { localized } from "@/core/i18n/content";
+import { databaseUploadLimit } from "@/modules/storage";
 import { ContentType, PostStatus } from "@/core/db/generated/enums";
 import { adminPageSchema, adminSearchSchema, type AdminSearchParams } from "@/core/lib/admin-search";
 import { formatDate } from "@/core/lib/datetime";
@@ -110,6 +111,7 @@ export async function AdminPostEditor({ segment, id, own = false }: { segment: s
       action={saveEditorialPost.bind(null, type, post?.id ?? null, own)}
       statuses={statuses}
       news={type === "NEWS"}
+      databaseMedia={Number.isFinite(databaseUploadLimit())}
       backHref={path}
       typeLabel={t(typeLabels[type])}
       sections={sections.map(({ id, name }) => ({ id, name }))}

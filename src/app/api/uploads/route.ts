@@ -5,7 +5,7 @@ import { can, getSession, type Permission } from "@/core/auth";
 import { generateToken } from "@/core/lib/crypto";
 import { isSameOriginPost } from "@/core/lib/origin-check";
 import { consumeRateLimit } from "@/core/lib/rate-limit";
-import { getStorage, MAX_VIDEO_BYTES, maxUploadSize, sanitizeDisplayName, signAvatarUpload, SNIFF_BYTES, sniffMimeType, storeCoverImage, storePostVideo, tmpKey, validateUpload } from "@/modules/storage";
+import { databaseUploadLimit, getStorage, MAX_VIDEO_BYTES, maxUploadSize, sanitizeDisplayName, signAvatarUpload, SNIFF_BYTES, sniffMimeType, storeCoverImage, storePostVideo, tmpKey, validateUpload } from "@/modules/storage";
 
 /**
  * Upload endpoint (docs/07). Accepts multipart/form-data with `purpose` and
@@ -50,7 +50,7 @@ export async function POST(request: Request): Promise<Response> {
   //    the real bytes as they arrive.
   const video = new URL(request.url).searchParams.get("purpose") === "post-video";
   if (video && !can(session.user, "content.author")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const cap = Math.min(maxUploadSize(), process.env.VERCEL === "1" ? 4_350_000 : video ? MAX_VIDEO_BYTES + 65536 : maxUploadSize());
+  const cap = Math.min(maxUploadSize(), databaseUploadLimit() + 65536, process.env.VERCEL === "1" ? 4_350_000 : video ? MAX_VIDEO_BYTES + 65536 : maxUploadSize());
   const declaredLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(declaredLength) && declaredLength > cap) {
     return NextResponse.json({ error: "File is too large." }, { status: 413 });
@@ -104,6 +104,9 @@ export async function POST(request: Request): Promise<Response> {
   const required = PRIVILEGE_FOR_PURPOSE[purpose.data];
   if (required && !can(session.user, required)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  if (file.size > databaseUploadLimit()) {
+    return NextResponse.json({ error: "Files can be up to 4 MB with database storage." }, { status: 413 });
   }
 
   // 5. Rate limit — per user, after auth so anonymous floods can't fill it.
