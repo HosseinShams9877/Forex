@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { loadEnvFileIfPresent } from "../config/load-env-file";
@@ -51,6 +52,24 @@ function resolveDatasourceUrl(): string {
 
   return `file:${path.resolve("prisma", filePath)}`;
 }
+
+/**
+ * Turbopack rewrites the generated client's `import.meta.url` to a virtual
+ * `/ROOT/...` path, so on Linux serverless hosts (Vercel) Prisma never looks in
+ * the folder where the traced engine actually lives. Point it there explicitly.
+ * Elsewhere the file is absent and Prisma resolves the engine by itself.
+ */
+function pointToBundledQueryEngine(): void {
+  if (process.platform !== "linux" || process.env.PRISMA_QUERY_ENGINE_LIBRARY) return;
+
+  const engine = path.join(
+    process.cwd(),
+    "src/core/db/generated/libquery_engine-rhel-openssl-3.0.x.so.node",
+  );
+  if (existsSync(engine)) process.env.PRISMA_QUERY_ENGINE_LIBRARY = engine;
+}
+
+pointToBundledQueryEngine();
 
 const prismaClientSingleton = () =>
   new PrismaClient({ datasources: { db: { url: resolveDatasourceUrl() } } });
