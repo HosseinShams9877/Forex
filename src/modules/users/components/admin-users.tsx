@@ -14,7 +14,7 @@ import { accountIdSchema } from "../lib/schemas";
 import { changeActiveAction, changeRoleAction, createAdministratorAction } from "../server/actions";
 import { getManagedUser, listManagedUsers } from "../server/queries";
 
-const roleLabel = { USER: "User", EDITOR_ADMIN: "Editor", ADMIN: "Administrator" };
+const roleLabel = { USER: "User", ANALYST: "Analyst", EDITOR_ADMIN: "Editor", ADMIN: "Administrator" };
 
 export async function AdminUsers({ search, administrators = false }: { search: AdminSearchParams; administrators?: boolean }) {
   const t = await getTranslator();
@@ -25,10 +25,10 @@ export async function AdminUsers({ search, administrators = false }: { search: A
 
   return (
     <section className="space-y-6">
-      <h1 className="text-2xl font-bold">{administrators ? t("Administrators") : t("Users")}</h1>
+      <h1 className="text-2xl font-bold tracking-tight">{administrators ? t("Editorial team") : t("Users")}</h1>
       {administrators && (
         <section className="w-full space-y-3 rounded-lg border border-border bg-surface p-5">
-          <h2 className="text-lg font-semibold">{t("Create administrator")}</h2>
+          <h2 className="text-lg font-semibold">{t("Create team account")}</h2>
           <ManagementForm action={createAdministratorAction} label={t("Create account")}>
             <div className="grid w-full gap-3 sm:grid-cols-2">
               <label className="text-sm">{t("First name")}<Input name="firstName" autoComplete="off" required maxLength={50} /></label>
@@ -38,7 +38,7 @@ export async function AdminUsers({ search, administrators = false }: { search: A
             </div>
             <div className="text-sm">
               <label htmlFor="create-admin-role">{t("Role")}</label>
-              <Select id="create-admin-role" name="role"><option value="EDITOR_ADMIN">{t("Editor")}</option><option value="ADMIN">{t("Administrator")}</option></Select>
+              <Select id="create-admin-role" name="role"><option value="ANALYST">{t("Analyst")}</option><option value="EDITOR_ADMIN">{t("Editor")}</option><option value="ADMIN">{t("Administrator")}</option></Select>
             </div>
           </ManagementForm>
           <p className="text-sm text-subtle">{t("For an existing account, choose the new role from the")}{" "}<Link href="/admin/users" className="text-link underline">{t("Users")}</Link>{" "}{t("screen.")}</p>
@@ -61,7 +61,7 @@ export async function AdminUsers({ search, administrators = false }: { search: A
             <Link href={`/admin/users/${user.id}`} className="font-medium text-link hover:underline">{fullName(user)}</Link>
             <p className="text-xs text-subtle">{user.email}</p>
           </div>,
-          roleLabel[user.role], <Badge key="active">{user.isActive ? t("Active") : t("Deactivated")}</Badge>, formatDate(user.createdAt, t.intl),
+          t(roleLabel[user.role]), <Badge key="active">{user.isActive ? t("Active") : t("Deactivated")}</Badge>, formatDate(user.createdAt, t.intl),
           spend.reduce((count, entry) => count + entry._count._all, 0),
           spend.map((entry) => formatMoney({ amount: entry._sum.amountCents ?? 0, currency: entry.currency }, t.intl)).join(" · ") || "—",
           user.lastActivityAt ? formatDate(user.lastActivityAt, t.intl) : "—",

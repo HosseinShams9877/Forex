@@ -11,6 +11,7 @@
 
 export const Role = {
   USER: 'USER',
+  ANALYST: 'ANALYST',
   EDITOR_ADMIN: 'EDITOR_ADMIN',
   ADMIN: 'ADMIN'
 } as const
@@ -21,7 +22,8 @@ export type Role = (typeof Role)[keyof typeof Role]
 export const ContentType = {
   ANALYSIS: 'ANALYSIS',
   BLOG: 'BLOG',
-  TRADE: 'TRADE'
+  TRADE: 'TRADE',
+  NEWS: 'NEWS'
 } as const
 
 export type ContentType = (typeof ContentType)[keyof typeof ContentType]
@@ -29,6 +31,7 @@ export type ContentType = (typeof ContentType)[keyof typeof ContentType]
 
 export const PostStatus = {
   DRAFT: 'DRAFT',
+  IN_REVIEW: 'IN_REVIEW',
   PUBLISHED: 'PUBLISHED'
 } as const
 

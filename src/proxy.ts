@@ -14,23 +14,24 @@ export async function proxy(request: NextRequest) {
   const locale = resolveLocale(request.cookies.get(LOCALE_COOKIE)?.value);
   const t = (message: string) => translate(locale, message);
 
-  const isProtected = pathname.startsWith("/admin") || pathname.startsWith("/dashboard");
+  const analystRoute = pathname === "/analyst" || pathname.startsWith("/analyst/");
+  const isProtected = analystRoute || pathname.startsWith("/admin") || pathname.startsWith("/dashboard");
   if (isProtected) {
     const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
     const adminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
-    const access = adminRoute && token ? await getSessionAccess(token) : null;
-    if (!token || (adminRoute && !access)) {
+    const access = (adminRoute || analystRoute) && token ? await getSessionAccess(token) : null;
+    if (!token || ((adminRoute || analystRoute) && !access)) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = "/login";
       loginUrl.search = "";
-      if (adminRoute) loginUrl.searchParams.set("next", pathname + request.nextUrl.search);
+      if (adminRoute || analystRoute) loginUrl.searchParams.set("next", pathname + request.nextUrl.search);
       else loginUrl.searchParams.set("from", pathname);
       const response = NextResponse.redirect(loginUrl);
       if (token) response.cookies.delete(SESSION_COOKIE_NAME);
       return response;
     }
-    if (access && (!isEditor(access) ||
-      (ADMIN_ONLY_AREAS.has(pathname.split("/")[2] ?? "") && !isAdmin(access)))) {
+    const adminOnly = ADMIN_ONLY_AREAS.has(pathname.split("/")[2] ?? "") || pathname.startsWith("/admin/content/news");
+    if (access && (analystRoute ? access.role === "USER" : !isEditor(access) || (adminOnly && !isAdmin(access)))) {
       return new NextResponse(t("You do not have access to this administration page."), {
         status: 403,
         headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
@@ -43,5 +44,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Public pages determine their own HTTP status before rendering.
-  matcher: ["/admin/:path*", "/dashboard/:path*"],
+  matcher: ["/admin/:path*", "/dashboard/:path*", "/analyst/:path*"],
 };

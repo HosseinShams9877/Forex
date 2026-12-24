@@ -5,7 +5,7 @@ import { registerSchema } from "@/modules/auth";
 
 export const accountIdSchema = z.string().cuid();
 export const createAdministratorSchema = registerSchema.extend({
-  role: z.enum(["EDITOR_ADMIN", "ADMIN"]),
+  role: z.enum(["ANALYST", "EDITOR_ADMIN", "ADMIN"]),
 });
 export const roleChangeSchema = z.object({ userId: accountIdSchema, role: z.enum(Role) });
 export const activeChangeSchema = z.object({

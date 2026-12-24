@@ -64,7 +64,7 @@ export type ListPostsQuery = z.infer<typeof listPostsQuerySchema>;
 // ---------------------------------------------------------------------------
 
 export const createSectionSchema = z.object({
-  type: z.enum(["ANALYSIS", "BLOG", "TRADE"]),
+  type: z.enum(["ANALYSIS", "BLOG", "TRADE", "NEWS"]),
   name: z.string().trim().min(1).max(60),
   description: z.string().trim().max(300).optional(),
   nameFa: optionalPersian(60), descriptionFa: optionalPersian(300),
@@ -91,14 +91,14 @@ export const deleteSectionSchema = z.object({
 
 const postFieldsSchema = {
   titleFa: optionalPersian(120), excerptFa: optionalPersian(300), contentFa: optionalPersian(MAX_CONTENT_CHARS),
-  type: z.enum(["ANALYSIS", "BLOG", "TRADE"]),
+  type: z.enum(["ANALYSIS", "BLOG", "TRADE", "NEWS"]),
   sectionId: idSchema,
   title: z.string().trim().min(1).max(120),
   excerpt: z.string().trim().max(300).optional(),
   content: z.string().trim().min(1).max(MAX_CONTENT_CHARS),
   coverImage: storagePathSchema.optional(),
-  videoUrl: safeUrlSchema.optional(),
-  status: z.enum(["DRAFT", "PUBLISHED"]).default("DRAFT"),
+  videoUrl: safeUrlSchema.or(z.string().regex(/^\/api\/files\/videos\/[a-z0-9_-]{1,64}\.(?:mp4|webm)$/i)).optional(),
+  status: z.enum(["DRAFT", "IN_REVIEW", "PUBLISHED"]).default("DRAFT"),
 };
 
 export const createPostSchema = z.object(postFieldsSchema);
@@ -111,7 +111,7 @@ export const updatePostSchema = z
     expectedUpdatedAt: z.coerce.date(),
     ...postFieldsSchema,
     coverImage: storagePathSchema.or(z.literal("").transform(() => null)).optional(),
-    videoUrl: safeUrlSchema.or(z.literal("").transform(() => null)).optional(),
+    videoUrl: postFieldsSchema.videoUrl.unwrap().or(z.literal("").transform(() => null)).optional(),
   })
   .required({ type: true, sectionId: true, title: true, content: true });
 

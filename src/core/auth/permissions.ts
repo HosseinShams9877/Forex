@@ -8,13 +8,14 @@ export type SessionUser = Pick<
 >;
 
 /**
- * Roles are ordered by privilege (`USER < EDITOR_ADMIN < ADMIN`), so a
+ * Roles are ordered by privilege (`USER < ANALYST < EDITOR_ADMIN < ADMIN`), so a
  * permission check is a comparison against a minimum bar, not a list of roles.
  */
 export const PRIVILEGE: Record<Role, number> = {
   USER: 0,
-  EDITOR_ADMIN: 1,
-  ADMIN: 2,
+  ANALYST: 1,
+  EDITOR_ADMIN: 2,
+  ADMIN: 3,
 };
 
 /**
@@ -25,6 +26,7 @@ export const PRIVILEGE: Record<Role, number> = {
 export const PERMISSION_MIN_PRIVILEGE = {
   "comment.write": PRIVILEGE.USER, // any authenticated user
   "download.own": PRIVILEGE.USER, // + enrollment check (payments module)
+  "content.author": PRIVILEGE.ANALYST, // ownership and type checked by content services
   "content.publish": PRIVILEGE.EDITOR_ADMIN,
   "content.moderate": PRIVILEGE.EDITOR_ADMIN,
   "course.manage": PRIVILEGE.ADMIN,

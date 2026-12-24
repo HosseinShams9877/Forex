@@ -17,7 +17,7 @@ export async function listManagedUsers(search: AdminSearchParams, administrators
   const q = adminSearchSchema.parse(search.q);
   const role = z.enum(Role).safeParse(search.role).data;
   const where: Prisma.UserWhereInput = {
-    role: administrators ? { in: ["ADMIN", "EDITOR_ADMIN"] } : role,
+    role: administrators ? { in: ["ADMIN", "EDITOR_ADMIN", "ANALYST"] } : role,
     ...(q && { OR: [
       { email: { contains: q.toLowerCase() } }, { firstName: { contains: q } },
       { lastName: { contains: q } },

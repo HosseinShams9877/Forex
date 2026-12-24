@@ -92,9 +92,9 @@ async function main() {
   assert.equal(upload.searchParams.get("X-Amz-Expires"), "900");
   assert.match(upload.searchParams.get("X-Amz-SignedHeaders") ?? "", /content-length/);
   assert.match(upload.searchParams.get("X-Amz-SignedHeaders") ?? "", /if-none-match/);
-  const send = (body: Buffer, url: URL) => fetch(url, {
+  const send = (body: Buffer, url: URL, mime = "application/zip") => fetch(url, {
     method: "PUT", body: new Uint8Array(body),
-    headers: { "Content-Type": "application/zip", "If-None-Match": "*" },
+    headers: { "Content-Type": mime, "If-None-Match": "*" },
   });
   assert.equal((await send(archive, upload)).status, 200);
   assert.equal((await send(archive, upload)).status, 412);
@@ -111,6 +111,21 @@ async function main() {
   assert.equal(download.headers.get("content-disposition"), attachment);
   assert.deepEqual(Buffer.from(await download.arrayBuffer()), archive);
   console.log("S3 direct 5 MiB upload, ZIP validation, conditional staging and signed download checks passed.");
+
+  const video = Buffer.alloc(5 * 1024 * 1024);
+  video.set([0x1a, 0x45, 0xdf, 0xa3]);
+  const videoStage = "tmp/editorial-video";
+  const videoKey = "videos/editorial.webm";
+  const videoUpload = new URL(await s3.createVideoUploadUrl(videoStage, video.length, "video/webm"));
+  assert.equal((await send(video, videoUpload, "video/webm")).status, 200);
+  await assert.rejects(s3.promoteVideo(videoStage, videoKey, video.length - 1, "video/webm"), /size/);
+  await assert.rejects(s3.promoteVideo(videoStage, videoKey, video.length, "video/mp4"), /supported video/);
+  assert.equal((await s3.promoteVideo(videoStage, videoKey, video.length, "video/webm")).mimeType, "video/webm");
+  const playback = new URL(await s3.createVideoPlaybackUrl(videoKey, "video/webm"));
+  assert.equal(playback.searchParams.get("response-content-type"), "video/webm");
+  assert.equal(playback.searchParams.get("response-content-disposition"), "inline");
+  assert.deepEqual(Buffer.from(await (await fetch(playback)).arrayBuffer()), video);
+  console.log("S3 direct editorial video, size and format checks, and signed playback passed.");
 }
 
 main().catch((error) => {

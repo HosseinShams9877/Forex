@@ -1,18 +1,27 @@
+import { notFound } from "next/navigation";
 import { requireWorkspaceAccess } from "@/core/auth";
 import { prisma } from "@/core/db";
 import type { ContentType, PostStatus } from "@/core/db/generated/client";
 import { ADMIN_PAGE_SIZE } from "@/core/lib/admin-search";
+import { canAuthorContent } from "../lib/editorial-access";
 
 const postOrder = [{ updatedAt: "desc" }, { id: "desc" }] as const;
 
-export async function listEditorialPosts(type: ContentType, page: number, status?: PostStatus) {
-  await requireWorkspaceAccess("content.publish");
-  const where = { type, status };
+async function editorialScope(type: ContentType, own: boolean) {
+  const user = await requireWorkspaceAccess(own ? "content.author" : "content.publish");
+  if (!canAuthorContent(user, type)) notFound();
+  return own ? user.id : undefined;
+}
+
+export async function listEditorialPosts(type: ContentType, page: number, status?: PostStatus, own = false) {
+  const authorId = await editorialScope(type, own);
+  const where = { type, status, authorId };
   const [rows, total] = await Promise.all([
     prisma.post.findMany({
       where, orderBy: [...postOrder], skip: (page - 1) * ADMIN_PAGE_SIZE, take: ADMIN_PAGE_SIZE,
       select: {
-        id: true, slug: true, title: true, status: true, views: true, updatedAt: true,
+        id: true, slug: true, title: true, titleFa: true, status: true, views: true, updatedAt: true,
+        author: { select: { firstName: true, lastName: true } },
         section: { select: { name: true, slug: true } }, _count: { select: { comments: true } },
       },
     }),
@@ -21,10 +30,10 @@ export async function listEditorialPosts(type: ContentType, page: number, status
   return { rows, totalPages: Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE)) };
 }
 
-export async function getEditorialPost(type: ContentType, id: string) {
-  await requireWorkspaceAccess("content.publish");
+export async function getEditorialPost(type: ContentType, id: string, own = false) {
+  const authorId = await editorialScope(type, own);
   return prisma.post.findUnique({
-    where: { id, type },
+    where: { id, type, authorId },
     select: {
       id: true, title: true, titleFa: true, status: true, excerpt: true, excerptFa: true, contentFa: true, coverImage: true, videoUrl: true,
       content: true, sectionId: true, updatedAt: true, slug: true,
@@ -33,8 +42,8 @@ export async function getEditorialPost(type: ContentType, id: string) {
   });
 }
 
-export async function listEditorialSections(type: ContentType) {
-  await requireWorkspaceAccess("content.publish");
+export async function listEditorialSections(type: ContentType, own = false) {
+  await editorialScope(type, own);
   return prisma.section.findMany({
     where: { type }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     select: {
@@ -76,9 +85,10 @@ export async function listUserEditorialComments(authorId: string) {
 }
 
 export async function getEditorialMetrics() {
-  await requireWorkspaceAccess("content.publish");
-  const types: ContentType[] = ["ANALYSIS", "BLOG", "TRADE"];
-  return Promise.all(types.map(async (type) => {
+  const user = await requireWorkspaceAccess("content.publish");
+  const types: ContentType[] = ["ANALYSIS", "BLOG", "TRADE", "NEWS"];
+  const visibleTypes = types.filter((type) => canAuthorContent(user, type));
+  return Promise.all(visibleTypes.map(async (type) => {
     const [totals, top] = await Promise.all([
       prisma.post.aggregate({ where: { type, status: "PUBLISHED" }, _sum: { views: true } }),
       prisma.post.findMany({

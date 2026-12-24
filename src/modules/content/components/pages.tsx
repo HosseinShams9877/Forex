@@ -85,6 +85,7 @@ export async function ContentPostPage({ type, pillarName, sectionSlug, postSlug 
     canModerate: can(viewer, "content.moderate"),
   });
   const canComment = can(viewer, "comment.write");
+  const hostedVideo = post.videoUrl?.startsWith("/api/files/videos/") ? post.videoUrl : null;
 
   return (
     <article className="w-full px-4 py-10">
@@ -102,7 +103,7 @@ export async function ContentPostPage({ type, pillarName, sectionSlug, postSlug 
         <span className="text-muted">{post.sectionName}</span>
       </nav>
 
-      <header className="flex flex-col gap-4">
+      <header className="flex flex-col gap-4 rounded-2xl border border-border bg-gradient-to-b from-surface-muted to-surface p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-3 text-xs text-subtle">
           <Badge tone="outline">{post.sectionName}</Badge>
           {post.publishedAt && <time dateTime={post.publishedAt}>{formatDate(post.publishedAt, t.intl)}</time>}
@@ -118,7 +119,7 @@ export async function ContentPostPage({ type, pillarName, sectionSlug, postSlug 
         </div>
       </header>
 
-      {post.coverImage && (
+      {post.coverImage && !hostedVideo && (
         // Plain <img>: cover media is author-uploaded static storage with no
         // known aspect ratio, so next/image sizing/cropping has to be decided
         // with the upload flow (phase 4), not guessed here.
@@ -131,11 +132,17 @@ export async function ContentPostPage({ type, pillarName, sectionSlug, postSlug 
         />
       )}
 
-      <div lang={post.contentLocale} dir={post.contentLocale === "fa" ? "rtl" : "ltr"}>
+      {hostedVideo && (
+        <figure className="mt-8 overflow-hidden rounded-xl border border-border bg-black">
+          <video src={hostedVideo} poster={post.coverImage ?? undefined} controls preload="metadata" playsInline className="aspect-video w-full" />
+        </figure>
+      )}
+
+      <div lang={post.contentLocale === "fa" ? "fa" : undefined} dir={post.contentLocale === "fa" ? "rtl" : "auto"}>
         <MarkdownRenderer content={post.content} className="mt-8" />
       </div>
 
-      {post.videoUrl && (
+      {post.videoUrl && !post.videoUrl.startsWith("/api/files/") && (
         <p className="mt-8 border-t border-border pt-6 text-sm">
           <a
             href={post.videoUrl}

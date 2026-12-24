@@ -6,7 +6,7 @@
  * ever reaches the filesystem or the object store.
  */
 
-export type UploadPurpose = "course-file" | "cover-image" | "avatar";
+export type UploadPurpose = "course-file" | "cover-image" | "avatar" | "post-video";
 
 /** Metadata attached to every stored object (kept in a sidecar / object tags). */
 export interface FileMeta {
@@ -51,6 +51,12 @@ export interface FileStorage {
   createZipUploadUrl?(key: string, size: number): Promise<string>;
   promoteZip?(sourceKey: string, destinationKey: string, maximumBytes: number): Promise<FileMeta>;
   createDownloadUrl?(key: string, disposition: string): Promise<string>;
+  createVideoUploadUrl?(key: string, size: number, mime: string): Promise<string>;
+  promoteVideo?(sourceKey: string, destinationKey: string, size: number, mime: string): Promise<FileMeta>;
+  createVideoPlaybackUrl?(key: string, mime: string): Promise<string>;
+
+  /** Stream an inclusive byte range — used for seekable video playback. */
+  getRange?(key: string, start: number, end: number): Promise<ReadableStream<Uint8Array>>;
 
   metadata(key: string): Promise<FileMeta | null>;
   delete(key: string): Promise<void>;

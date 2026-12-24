@@ -17,6 +17,9 @@ export const AUDIT_ACTIONS = {
   postPublish: "content.post.publish",
   postUnpublish: "content.post.unpublish",
   postDelete: "content.post.delete",
+  newsSubmit: "content.news.submit",
+  newsApprove: "content.news.approve",
+  newsReturn: "content.news.return",
   commentDelete: "content.comment.delete",
 } as const;
 

@@ -11,6 +11,7 @@ import { classifyKey, parseCourseKey } from "./keys";
 export type EgressPolicy =
   | { kind: "not-found" }
   | { kind: "public-image" }
+  | { kind: "public-video" }
   | { kind: "course-file"; courseId: string };
 
 /**
@@ -21,6 +22,7 @@ export type EgressPolicy =
 export function egressPolicy(key: string): EgressPolicy {
   const keyClass = classifyKey(key);
   if (keyClass === "public-image") return { kind: "public-image" };
+  if (keyClass === "public-video") return { kind: "public-video" };
   if (keyClass === "course-file") {
     const parsed = parseCourseKey(key);
     if (parsed === null) return { kind: "not-found" };

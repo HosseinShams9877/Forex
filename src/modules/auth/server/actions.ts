@@ -122,7 +122,7 @@ export async function loginAction(
     throw error;
   }
   await clearLoginFailures(throttleKey);
-  redirect(safeNextPath(formData.get("next")) ?? "/dashboard");
+  redirect(safeNextPath(formData.get("next")) ?? (user.role === "ANALYST" ? "/analyst" : "/dashboard"));
 }
 
 export async function logoutAction(): Promise<ActionResult<void>> {

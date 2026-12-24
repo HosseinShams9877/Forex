@@ -4,7 +4,7 @@
  */
 
 export { createLocalStorage, getStorage } from "./lib/factory";
-export { storeCoverImage, readLocalCoverImage } from "./lib/covers";
+export { storeCoverImage, storePostVideo, readLocalCoverImage, getVideoStorage } from "./lib/covers";
 export { LocalStorage } from "./lib/local";
 export {
   buildKey,
@@ -24,6 +24,7 @@ export {
   fileExtension,
   filenameHasForbiddenShape,
   maxUploadSize,
+  MAX_VIDEO_BYTES,
   sanitizeDisplayName,
   sniffMimeType,
   SNIFF_BYTES,

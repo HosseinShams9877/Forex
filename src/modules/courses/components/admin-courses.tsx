@@ -19,7 +19,7 @@ export async function AdminCourseList({ search }: { search: AdminSearchParams })
   const { rows, totalPages } = await listManagedCourses(page, q);
   return (
     <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-gradient-to-b from-surface-muted to-surface p-5">
         <h1 className="text-2xl font-bold">{t("Courses")}</h1><ButtonLink href="/admin/courses/new">{t("New course")}</ButtonLink>
       </header>
       <form method="get" className="flex flex-wrap items-end gap-3">
@@ -53,12 +53,14 @@ export async function AdminCourseEditor({ id }: { id?: string }) {
   return (
     <section className="w-full min-w-0 space-y-6">
       <Link href="/admin/courses" className="text-sm text-link hover:underline">{t("Back to courses")}</Link>
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-gradient-to-b from-surface-muted to-surface p-5">
         <h1 className="text-2xl font-bold">{course ? t("Edit course") : t("New course")}</h1>
         {course?.isActive && <Link href={`/courses/${course.slug}`} className="text-sm text-link hover:underline">{t("View course")}</Link>}
       </header>
-      <ManagementForm action={saveManagedCourse.bind(null, course?.id ?? null)} label={course ? t("Save course") : t("Create course")}>
+      <ManagementForm action={saveManagedCourse.bind(null, course?.id ?? null)} label={course ? t("Save course") : t("Create course")}
+        className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
         {course && <input type="hidden" name="expectedUpdatedAt" value={course.updatedAt.toISOString()} />}
+        <EditorImageField key={course?.coverImage ?? ""} initialCover={courseCoverPath(course?.coverImage ?? null)} />
         <label className="w-full text-sm">{t("Title")}<Input required name="title" maxLength={120} defaultValue={course?.title} /></label>
         <label className="w-full text-sm">{t("Description (Markdown)")}<Textarea id="editor-course-description" required name="description" rows={8} maxLength={50000} defaultValue={course?.description} /></label>
         <EditorImageField bodyId="editor-course-description" />
@@ -76,14 +78,13 @@ export async function AdminCourseEditor({ id }: { id?: string }) {
           <label className="text-sm">{t("Currency code")}<Input name="currency" maxLength={3} required defaultValue={currency} /></label>
           <label className="text-sm">{t("Display order")}<Input name="sortOrder" type="number" min={0} max={10000} defaultValue={course?.sortOrder ?? 0} /></label>
         </div>
-        <EditorImageField key={course?.coverImage ?? ""} initialCover={courseCoverPath(course?.coverImage ?? null)} />
         <label className="w-full text-sm">{t("Included items (one per line)")}<Textarea name="includedLines" rows={5} maxLength={5000} defaultValue={course?.includeItems.map(({ label }) => label).join("\n")} />
         </label>
         <label className="flex items-center gap-2 text-sm"><input name="isActive" type="checkbox" value="true" defaultChecked={course?.isActive ?? false} />{" "}{t("Public in course catalog")}</label>
       </ManagementForm>
       {course && (
         <>
-          <section className="space-y-3 border-t border-border pt-4">
+          <section className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
             <h2 className="text-lg font-semibold">{t("Course files")}</h2>
             <CourseUpload courseId={course.id} />
             <AdminTable headers={["File", "Size", "Downloads", "Action"]} rows={course.files.map((file) => ({

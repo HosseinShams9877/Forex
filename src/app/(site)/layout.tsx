@@ -5,6 +5,7 @@ import { SiteHeader } from "./header";
 
 const NAV_LINKS = [
   { href: "/analysis", label: "Analysis" },
+  { href: "/news", label: "Daily news" },
   { href: "/trades", label: "Trades" },
   { href: "/blog", label: "Blog" },
   { href: "/courses", label: "Courses" },

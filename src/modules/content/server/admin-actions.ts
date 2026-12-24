@@ -14,11 +14,15 @@ import {
 type State = ActionResult<unknown> | undefined;
 
 function refresh<T extends ActionResult<unknown>>(result: T) {
-  if (result.ok) revalidatePath("/admin", "layout");
+  if (result.ok) {
+    revalidatePath("/admin", "layout");
+    revalidatePath("/analyst", "layout");
+    revalidatePath("/news");
+  }
   return result;
 }
 
-export async function saveEditorialPost(type: ContentType, id: string | null, _: State, form: FormData) {
+export async function saveEditorialPost(type: ContentType, id: string | null, own: boolean, _: State, form: FormData) {
   form.set("type", type);
   if (id) {
     form.set("postId", id);
@@ -26,17 +30,17 @@ export async function saveEditorialPost(type: ContentType, id: string | null, _:
   }
   const result = refresh(await createPostAction(undefined, form));
   if (!result.ok) return result;
-  redirect(`/admin/content/${segmentForType(type)}/${result.data}/edit`);
+  redirect(`${own ? "/analyst" : "/admin/content"}/${segmentForType(type)}/${result.data}/edit`);
 }
 
 export async function publishEditorialPost(publish: boolean, _: State, form: FormData) {
   return refresh(await (publish ? publishPostAction : unpublishPostAction)(undefined, form));
 }
 
-export async function removeEditorialPost(type: ContentType, _: State, form: FormData) {
+export async function removeEditorialPost(type: ContentType, own: boolean, _: State, form: FormData) {
   const result = refresh(await deletePostAction(undefined, form));
   if (!result.ok) return result;
-  redirect(`/admin/content/${segmentForType(type)}`);
+  redirect(`${own ? "/analyst" : "/admin/content"}/${segmentForType(type)}`);
 }
 
 export async function saveEditorialSection(create: boolean, _: State, form: FormData) {

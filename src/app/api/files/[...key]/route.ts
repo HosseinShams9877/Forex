@@ -7,6 +7,7 @@ import { consumeRateLimit } from "@/core/lib/rate-limit";
 import {
   egressPolicy,
   getStorage,
+  getVideoStorage,
   NotFoundError,
   readLocalCoverImage,
 } from "@/modules/storage";
@@ -42,7 +43,7 @@ function notFound(): Response {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<Params> },
 ): Promise<Response> {
   const { key } = await context.params;
@@ -57,6 +58,9 @@ export async function GET(
 
   if (policy.kind === "public-image") {
     return serveImage(storageKey);
+  }
+  if (policy.kind === "public-video") {
+    return serveVideo(storageKey, request.headers.get("range"));
   }
 
   // --- Course file: the download policy is the course engine's job. ---
@@ -151,3 +155,63 @@ async function serveImage(storageKey: string): Promise<Response> {
   });
 }
 
+
+/**
+ * Editorial videos — inline, seekable. Browsers fetch video in byte ranges, so
+ * a single `bytes=start-end` range is honoured (multi-range requests get the
+ * whole file, which the spec allows).
+ */
+async function serveVideo(storageKey: string, rangeHeader: string | null): Promise<Response> {
+  let storage;
+  let meta;
+  try {
+    storage = await getVideoStorage(storageKey);
+    meta = await storage.metadata(storageKey);
+  } catch (error) {
+    console.error("[files] storage metadata failed", error);
+    return Response.json({ error: "Something went wrong." }, { status: 500 });
+  }
+  if (!meta || !meta.mimeType.startsWith("video/")) return notFound();
+
+  const size = Number(meta.sizeBytes);
+  const baseHeaders = {
+    "Content-Type": meta.mimeType,
+    "Content-Disposition": inlineDisposition(storageKey.split("/").pop() ?? "video"),
+    "X-Content-Type-Options": "nosniff",
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "public, max-age=3600",
+  };
+
+  const match = rangeHeader && storage.getRange ? /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim()) : null;
+  try {
+    if (storage.createVideoPlaybackUrl) {
+      const url = await storage.createVideoPlaybackUrl(storageKey, meta.mimeType);
+      return new Response(null, { status: 302, headers: { Location: url, "Cache-Control": "no-store" } });
+    }
+    if (match && size > 0 && (match[1] || match[2])) {
+      let start: number;
+      let end: number;
+      if (match[1]) {
+        start = Number(match[1]);
+        end = match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+      } else {
+        start = Math.max(size - Number(match[2]), 0);
+        end = size - 1;
+      }
+      if (start > end || start >= size) {
+        return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+      }
+      const stream = await storage.getRange!(storageKey, start, end);
+      return new Response(stream, {
+        status: 206,
+        headers: { ...baseHeaders, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1) },
+      });
+    }
+    const stored = await storage.get(storageKey);
+    return new Response(stored.stream, { status: 200, headers: { ...baseHeaders, "Content-Length": String(size) } });
+  } catch (error) {
+    if (error instanceof NotFoundError) return notFound();
+    console.error("[files] video read failed", error);
+    return Response.json({ error: "Something went wrong." }, { status: 500 });
+  }
+}

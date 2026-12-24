@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { can, getSession } from "@/core/auth";
+import { can, getSession, type Permission } from "@/core/auth";
 import { generateToken } from "@/core/lib/crypto";
 import { isSameOriginPost } from "@/core/lib/origin-check";
 import { consumeRateLimit } from "@/core/lib/rate-limit";
-import { getStorage, maxUploadSize, sanitizeDisplayName, signAvatarUpload, SNIFF_BYTES, sniffMimeType, storeCoverImage, tmpKey, validateUpload } from "@/modules/storage";
+import { getStorage, MAX_VIDEO_BYTES, maxUploadSize, sanitizeDisplayName, signAvatarUpload, SNIFF_BYTES, sniffMimeType, storeCoverImage, storePostVideo, tmpKey, validateUpload } from "@/modules/storage";
 
 /**
  * Upload endpoint (docs/07). Accepts multipart/form-data with `purpose` and
@@ -18,22 +18,22 @@ import { getStorage, maxUploadSize, sanitizeDisplayName, signAvatarUpload, SNIFF
  * upload dies mid-stream and no temp file ever exceeds it.
  */
 
-const purposeSchema = z.enum(["course-file", "cover-image", "avatar"]);
+const purposeSchema = z.enum(["course-file", "cover-image", "avatar", "post-video"]);
 
 /** Per-purpose privilege floor (the permission catalogue lives in core/auth). */
 const PRIVILEGE_FOR_PURPOSE: Record<
   z.infer<typeof purposeSchema>,
-  "content.publish" | null
+  Permission | null
 > = {
-  // Course files and cover images are content — editors and above.
-  "course-file": "content.publish",
-  "cover-image": "content.publish",
+  "course-file": "course.manage",
+  "cover-image": "content.author",
+  "post-video": "content.author",
   // An avatar is the user's own; the session itself is the only requirement.
   avatar: null,
 };
 
 /** Uploads are expensive — a tight per-user window, shared across purposes. */
-const UPLOAD_RATE_LIMIT = { max: 10, windowMs: 10 * 60_000 };
+const UPLOAD_RATE_LIMIT = { max: 30, windowMs: 10 * 60_000 };
 
 export async function POST(request: Request): Promise<Response> {
   // 1. Cross-site uploads through a victim's browser are not our form.
@@ -48,7 +48,9 @@ export async function POST(request: Request): Promise<Response> {
 
   // 2. Size cap — short-circuit a lying or absent Content-Length, then count
   //    the real bytes as they arrive.
-  const cap = process.env.VERCEL === "1" ? Math.min(maxUploadSize(), 4_350_000) : maxUploadSize();
+  const video = new URL(request.url).searchParams.get("purpose") === "post-video";
+  if (video && !can(session.user, "content.author")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const cap = Math.min(maxUploadSize(), process.env.VERCEL === "1" ? 4_350_000 : video ? MAX_VIDEO_BYTES + 65536 : maxUploadSize());
   const declaredLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(declaredLength) && declaredLength > cap) {
     return NextResponse.json({ error: "File is too large." }, { status: 413 });
@@ -145,6 +147,17 @@ export async function POST(request: Request): Promise<Response> {
       });
     } catch (error) {
       console.error("[uploads] Editorial image storage failed.", error);
+      return NextResponse.json({ error: "Upload failed" }, { status: 500 });
+    }
+  }
+  if (purpose.data === "post-video") {
+    try {
+      const { key, url } = await storePostVideo(file, uploadId, sniffedMimeType);
+      return NextResponse.json({
+        uploadId, storageKey: key, url, mimeType: sniffedMimeType, sizeBytes: String(file.size), displayName,
+      });
+    } catch (error) {
+      console.error("[uploads] Editorial video storage failed.", error);
       return NextResponse.json({ error: "Upload failed" }, { status: 500 });
     }
   }

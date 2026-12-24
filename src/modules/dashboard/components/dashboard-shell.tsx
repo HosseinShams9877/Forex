@@ -23,6 +23,7 @@ export async function DashboardShell({ children }: { children: React.ReactNode }
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {isEditor(session.user) && <Link href="/admin" className="rounded-lg px-2.5 py-2 text-sm font-medium text-link hover:bg-surface-muted">{t("Administration")}</Link>}
+            {session.user.role === "ANALYST" && <Link href="/analyst" className="rounded-lg px-2.5 py-2 text-sm font-medium text-link hover:bg-surface-muted">{t("Analyst workspace")}</Link>}
             <Link href="/" className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-link hover:bg-surface-muted">
               {t("View site")}<ArrowUpRight aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
             </Link>

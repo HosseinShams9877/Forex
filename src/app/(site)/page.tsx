@@ -40,9 +40,10 @@ export default async function HomePage() {
   const t = await getTranslator();
   // The two pillars that update daily get a teaser strip, and the catalog's
   // best sellers get one — all three are database reads that run in parallel.
-  const [latestAnalysis, latestTrades, featuredCourses] = await Promise.all([
+  const [latestAnalysis, latestTrades, latestNews, featuredCourses] = await Promise.all([
     listLatest("ANALYSIS", 3, t.locale),
     listLatest("TRADE", 3, t.locale),
+    listLatest("NEWS", 3, t.locale),
     listFeaturedCourses(3, t.locale),
   ]);
 
@@ -94,9 +95,10 @@ export default async function HomePage() {
       </section>
 
       <section className="w-full px-4 pb-16">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3">
           <LatestColumn title={t("Latest analysis")} href="/analysis" posts={latestAnalysis} />
           <LatestColumn title={t("Latest trade ideas")} href="/trades" posts={latestTrades} />
+          <LatestColumn title={t("Daily news")} href="/news" posts={latestNews} />
         </div>
       </section>
 

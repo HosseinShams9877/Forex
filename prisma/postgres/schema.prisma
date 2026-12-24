@@ -11,10 +11,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Roles are ordered by privilege (USER < EDITOR_ADMIN < ADMIN) so permission
+// Roles are ordered by privilege (USER < ANALYST < EDITOR_ADMIN < ADMIN) so permission
 // checks are comparisons, not string matching. See src/core/auth/permissions.ts.
 enum Role {
   USER
+  ANALYST
   EDITOR_ADMIN
   ADMIN
 }
@@ -85,10 +86,12 @@ enum ContentType {
   ANALYSIS
   BLOG
   TRADE
+  NEWS
 }
 
 enum PostStatus {
   DRAFT
+  IN_REVIEW
   PUBLISHED
 }
 
@@ -138,6 +141,7 @@ model Post {
   @@index([type, status, publishedAt(sort: Desc)])
   @@index([sectionId, status])
   @@index([authorId])
+  @@index([authorId, type, updatedAt])
   @@index([type, views(sort: Desc)])
   @@index([type, status, views(sort: Desc), id])
 }

@@ -54,25 +54,25 @@ try {
   console.log("PASS only editors can upload editorial images");
 
   for (const [segment, type] of [["analysis", "ANALYSIS"], ["trades", "TRADE"]]) {
-    const section = db.prepare("SELECT id, slug FROM Section WHERE type = ? LIMIT 1").get(type);
+    const section = db.prepare("SELECT id, slug, name FROM Section WHERE type = ? LIMIT 1").get(type);
     assert.ok(section, `Missing seeded section for ${type}`);
     const title = `Editor upload ${segment} ${randomUUID().slice(0, 8)}`;
     await page.goto(`/admin/content/${segment}/new`);
-    await page.locator('input[name="title"]').fill(title);
-    await page.locator('select[name="sectionId"]').selectOption(section.id);
-    await page.locator('textarea[name="content"]').fill("Test chart description");
-    await page.locator('select[name="status"]').selectOption("PUBLISHED");
+    await page.getByRole("textbox", { name: "عنوان", exact: true }).fill(title);
+    await page.getByRole("radio", { name: section.name, exact: true }).click();
+    await page.locator("textarea:visible").last().fill("Test chart description");
+    await page.locator("select:visible").selectOption("PUBLISHED");
 
-    const coverPicker = page.getByLabel("بارگذاری تصویر جلد", { exact: true });
+    const coverPicker = page.locator('input[type="file"]:not([multiple])').first();
     if (segment === "analysis") {
       await attach(coverPicker, Buffer.from("MZ invalid"), "fake.png", 415);
       await page.getByRole("alert").filter({ hasText: "نوع فایل پشتیبانی نمی‌شود." }).waitFor();
     }
     const cover = await attach(coverPicker);
     await page.getByRole("img", { name: "پیش‌نمایش تصویر جلد" }).waitFor();
-    const inline = await attach(page.getByLabel("درج تصویر در متن", { exact: true }).first());
-    await page.waitForFunction((path) => document.querySelector('textarea[name="content"]').value.includes(path), inline);
-    await page.locator('button[type="submit"]').filter({ hasText: "ایجاد مطلب" }).click();
+    const inline = await attach(page.locator('input[type="file"][multiple]').first());
+    await page.waitForFunction((path) => document.querySelector('input[name="content"]').value.includes(path), inline);
+    await page.getByRole("button", { name: "انتشار", exact: true }).click();
     await page.waitForURL("**/edit");
 
     const post = db.prepare("SELECT slug, coverImage, content FROM Post WHERE title = ?").get(title);

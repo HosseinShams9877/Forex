@@ -11,6 +11,7 @@ export const CONTENT_ROUTE_SEGMENTS: Record<ContentType, string> = {
   ANALYSIS: "analysis",
   BLOG: "blog",
   TRADE: "trades",
+  NEWS: "news",
 };
 
 const SEGMENT_TO_TYPE = new Map<string, ContentType>(

@@ -57,7 +57,7 @@ export default async function CourseDetailPage({ params }: PageProps) {
         <span className="text-muted">{course.title}</span>
       </nav>
 
-      <header className="flex flex-col gap-4">
+      <header className="flex flex-col gap-4 rounded-2xl border border-border bg-gradient-to-b from-surface-muted to-surface p-4 sm:p-6">
         <h1 className="text-3xl font-bold tracking-tight text-foreground md:text-4xl">
           {course.title}
         </h1>
@@ -95,7 +95,7 @@ export default async function CourseDetailPage({ params }: PageProps) {
         <img src={course.coverImage} alt="" loading="lazy" className="mt-8 w-full rounded-lg border border-border" />
       )}
 
-      <div lang={course.descriptionLocale} dir={course.descriptionLocale === "fa" ? "rtl" : "ltr"}>
+      <div lang={course.descriptionLocale === "fa" ? "fa" : undefined} dir={course.descriptionLocale === "fa" ? "rtl" : "auto"}>
         <MarkdownRenderer content={course.description} className="mt-10" />
       </div>
     </article>

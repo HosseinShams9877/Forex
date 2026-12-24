@@ -9,6 +9,7 @@ const contentSecurityPolicy = [
   `script-src 'self' 'unsafe-inline'${production ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
+  `media-src 'self'${storageOrigins.length ? " " + storageOrigins.join(" ") : ""}`,
   `connect-src 'self'${storageOrigins.length ? " " + storageOrigins.join(" ") : ""}${production ? "" : " ws: wss:"}`,
   "font-src 'self'",
   "object-src 'none'",

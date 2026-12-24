@@ -12,14 +12,14 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function RegisterPage({ searchParams }: PageProps<"/register">) {
   const t = await getTranslator();
   return (
-    <div className="flex w-full flex-col items-center px-4 py-16">
+    <div className="flex w-full flex-col items-center bg-gradient-to-b from-surface-muted to-background px-4 py-12 sm:py-16">
       {/* Redirects authenticated users to /dashboard before the form renders. */}
       <GuestOnly>
-        <Card className="w-full">
-          <CardHeader className="text-center">
+        <Card className="w-full rounded-2xl">
+          <CardHeader className="border-b border-border text-center">
             <h1 className="text-2xl font-semibold">{t("Create your account")}</h1>
           </CardHeader>
-          <CardContent>
+          <CardContent className="mx-auto w-full max-w-2xl pt-6">
             <RegisterFields searchParams={searchParams} />
           </CardContent>
         </Card>

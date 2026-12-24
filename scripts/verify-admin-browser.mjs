@@ -99,11 +99,11 @@ async function createPost(editor, type, segment) {
 
   const title = `Admin post ${segment} ${run}`;
   await editor.goto(`/admin/content/${segment}/new`);
-  await editor.getByLabel("Title", { exact: true }).fill(title);
-  await editor.locator("#post-section").selectOption(section.id);
-  await editor.getByLabel("Body (Markdown)", { exact: true }).fill("Published through the admin editor.");
-  await editor.locator("#post-status").selectOption("PUBLISHED");
-  await click(editor, "Create post");
+  await editor.getByRole("textbox", { name: "Title", exact: true }).fill(title);
+  await editor.getByRole("radio", { name, exact: true }).click();
+  await editor.getByRole("textbox", { name: "Body (Markdown)", exact: true }).fill("Published through the admin editor.");
+  await editor.getByLabel("Status").selectOption("PUBLISHED");
+  await click(editor, "Publish");
   await editor.waitForURL("**/edit");
   const post = store.prepare("SELECT id, slug, publishedAt FROM Post WHERE title = ?").get(title);
   assert.ok(post.publishedAt);
@@ -239,11 +239,13 @@ try {
   pass("moderation removes a comment and its reply with one audit entry");
 
   await editor.goto(`/admin/content/analysis/${post.id}/edit`);
-  await editor.locator('textarea[name="excerpt"]').fill("Revised excerpt");
-  await click(editor, "Save post");
+  await editor.getByRole("textbox", { name: "Excerpt", exact: true }).fill("Revised excerpt");
+  await click(editor, "Update");
   await visible(editor.getByRole("status").filter({ hasText: "Saved." }));
   assert.equal(store.prepare("SELECT excerpt FROM Post WHERE id = ?").get(post.id).excerpt, "Revised excerpt");
-  await click(editor, "Unpublish");
+  await editor.getByLabel("Status").selectOption("DRAFT");
+  await click(editor, "Save draft");
+  await editor.getByText("Danger zone", { exact: true }).click();
   await visible(editor.getByRole("button", { name: "Delete draft permanently", exact: true }));
   assert.equal((await member.request.get(publicPost)).status(), 404);
   await click(editor, "Delete draft permanently");

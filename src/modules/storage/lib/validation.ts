@@ -14,6 +14,7 @@ export const EXTENSION_ALLOWLIST: Record<UploadPurpose, readonly string[]> = {
   "course-file": ["zip"],
   "cover-image": ["png", "jpg", "jpeg", "webp"],
   avatar: ["png", "jpg", "jpeg", "webp"],
+  "post-video": ["mp4", "webm"],
 };
 
 /** Sniffed MIME types accepted per purpose (subset of SNIFF_TO_MIME values). */
@@ -21,7 +22,11 @@ export const ALLOWED_MIME_TYPES: Record<UploadPurpose, readonly string[]> = {
   "course-file": ["application/zip"],
   "cover-image": ["image/png", "image/jpeg", "image/webp"],
   avatar: ["image/png", "image/jpeg", "image/webp"],
+  "post-video": ["video/mp4", "video/webm"],
 };
+
+/** Editorial video cap — videos stream through the egress route with Range support. */
+export const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
 
 /**
  * Magic-byte signatures (first 16 bytes are read; each entry may carry a gap,
@@ -38,7 +43,14 @@ const SIGNATURES: ReadonlyArray<{ bytes: ReadonlyArray<number | null>; mimeType:
     bytes: [0x52, 0x49, 0x46, 0x46, null, null, null, null, 0x57, 0x45, 0x42, 0x50],
     mimeType: "image/webp",
   },
+  // ISO-BMFF: <4-byte box size>ftyp<brand>. Image brands are excluded below.
+  { bytes: [null, null, null, null, 0x66, 0x74, 0x79, 0x70], mimeType: "video/mp4" },
+  // EBML header (Matroska/WebM).
+  { bytes: [0x1a, 0x45, 0xdf, 0xa3], mimeType: "video/webm" },
 ];
+
+/** ftyp brands that are still images (HEIC/AVIF), never videos. */
+const IMAGE_FTYP_BRANDS = ["avif", "avis", "heic", "heix", "hevc", "hevx", "mif1", "msf1"];
 
 export const SNIFF_BYTES = 16;
 
@@ -47,7 +59,12 @@ export function sniffMimeType(bytes: Uint8Array): string | null {
   if (bytes.length === 0) return null;
   for (const sig of SIGNATURES) {
     if (sig.bytes.length > bytes.length) continue;
-    if (sig.bytes.every((b, i) => b === null || bytes[i] === b)) return sig.mimeType;
+    if (!sig.bytes.every((b, i) => b === null || bytes[i] === b)) continue;
+    if (sig.mimeType === "video/mp4") {
+      const brand = String.fromCharCode(...bytes.slice(8, 12));
+      if (bytes.length < 12 || IMAGE_FTYP_BRANDS.includes(brand)) return null;
+    }
+    return sig.mimeType;
   }
   return null;
 }
@@ -122,7 +139,9 @@ export function validateUpload(candidate: UploadCandidate): UploadRejection | nu
   if (sizeBytes === 0 || sniffedMimeType === null || !ALLOWED_MIME_TYPES[purpose].includes(sniffedMimeType)) {
     return { status: 415, message: "Unsupported file type.", reason: "sniff" };
   }
-  const cap = purpose === "course-file" ? maxUploadSize() : Math.min(4 * 1024 * 1024, maxUploadSize());
+  const cap = purpose === "course-file"
+    ? maxUploadSize()
+    : Math.min(purpose === "post-video" ? MAX_VIDEO_BYTES : 4 * 1024 * 1024, maxUploadSize());
   if (sizeBytes > 0 && sizeBytes > cap) {
     return { status: 413, message: "File is too large.", reason: "size" };
   }

@@ -8,7 +8,7 @@ import { getDownloadMetrics } from "@/modules/courses";
 import { getNetRevenue, getSalesMetrics } from "@/modules/payments";
 import { getAccountMetrics } from "@/modules/users";
 
-const labels = { ANALYSIS: "Analysis", BLOG: "Blog", TRADE: "Trades" };
+const labels = { ANALYSIS: "Analysis", BLOG: "Blog", TRADE: "Trades", NEWS: "Daily news" };
 
 export async function AdminOverview() {
   const t = await getTranslator();

@@ -12,6 +12,7 @@ import type {
   UpdateSectionInput,
 } from "../lib/schemas";
 import { AUDIT_ACTIONS, writeAudit } from "./audit";
+import { canAuthorContent, editorialStatuses } from "../lib/editorial-access";
 
 /**
  * Mutating content operations. Layering rule (docs/04): permission checks
@@ -44,13 +45,19 @@ export async function assertCanComment() {
 }
 
 /** Content authoring / editing is the editor bar. */
-export async function assertCanEditContent() {
+async function assertCanEditContent() {
   const session = await getSession();
   if (!session) throw new AuthorizationError("Sign in to manage content.", 401);
-  if (!can({ role: session.user.role }, "content.publish")) {
+  if (!can(session.user, "content.author")) {
     throw new AuthorizationError("Editor access required to manage content.", 403);
   }
   return session;
+}
+
+function assertPostAccess(user: { id: string; role: import("@/core/auth").Role }, type: ContentType, authorId = user.id) {
+  if (!canAuthorContent(user, type) || (user.role === "ANALYST" && authorId !== user.id)) {
+    throw new AuthorizationError("You cannot manage this post.", 403);
+  }
 }
 
 /** Section management is an editor task (docs/03 route map marks it [editor]). */
@@ -65,6 +72,10 @@ export async function assertCanManageSections() {
 
 export async function createPost(input: CreatePostInput) {
   const session = await assertCanEditContent();
+  assertPostAccess(session.user, input.type);
+  if (!editorialStatuses(session.user.role, input.type).includes(input.status)) {
+    throw new UserFacingError("This publication status is not available.");
+  }
   const section = await prisma.section.findUnique({ where: { id: input.sectionId } });
   if (!section || section.type !== input.type) {
     throw new UserFacingError("Section does not belong to this content type.");
@@ -87,7 +98,8 @@ export async function createPost(input: CreatePostInput) {
     },
   });
 
-  await writeAudit(AUDIT_ACTIONS.postCreate, "Post", post.id, { actorId: session.user.id }, { title: post.title });
+  await writeAudit(post.status === "IN_REVIEW" ? AUDIT_ACTIONS.newsSubmit : AUDIT_ACTIONS.postCreate,
+    "Post", post.id, { actorId: session.user.id }, { title: post.title, status: post.status });
   return post;
 }
 
@@ -95,6 +107,10 @@ export async function updatePost(input: UpdatePostInput) {
   const session = await assertCanEditContent();
   const post = await prisma.post.findUnique({ where: { id: input.postId } });
   if (!post) throw new UserFacingError("Post not found.");
+  assertPostAccess(session.user, post.type, post.authorId);
+  if (!editorialStatuses(session.user.role, post.type, post.status).includes(input.status)) {
+    throw new UserFacingError("This publication status is not available.");
+  }
   if (post.updatedAt.getTime() !== input.expectedUpdatedAt.getTime()) {
     throw new UserFacingError(
       "This post was edited by someone else. Reload and apply your changes again.",
@@ -104,8 +120,11 @@ export async function updatePost(input: UpdatePostInput) {
     throw new UserFacingError("Post type and section cannot be changed after creation.");
   }
 
-  const wasDraft = post.status === "DRAFT";
-  const goingLive = wasDraft && input.status === "PUBLISHED";
+  const goingLive = post.status !== "PUBLISHED" && input.status === "PUBLISHED";
+  const action = post.type === "NEWS" && input.status !== post.status
+    ? input.status === "PUBLISHED" ? AUDIT_ACTIONS.newsApprove
+      : input.status === "IN_REVIEW" ? AUDIT_ACTIONS.newsSubmit : AUDIT_ACTIONS.newsReturn
+    : goingLive ? AUDIT_ACTIONS.postPublish : AUDIT_ACTIONS.postUpdate;
 
   const updated = await prisma.post.update({
     where: { id: input.postId, updatedAt: input.expectedUpdatedAt },
@@ -119,28 +138,30 @@ export async function updatePost(input: UpdatePostInput) {
       status: input.status,
       // Publishing stamps the publish date once; an unpublish→republish keeps
       // the original date so a post does not jump to the top on re-review.
-      ...(goingLive ? { publishedAt: new Date() } : {}),
+      ...(goingLive && !post.publishedAt ? { publishedAt: new Date() } : {}),
     },
   });
 
   await writeAudit(
-    goingLive ? AUDIT_ACTIONS.postPublish : AUDIT_ACTIONS.postUpdate,
+    action,
     "Post",
     updated.id,
     { actorId: session.user.id },
-    { title: updated.title },
+    { title: updated.title, status: updated.status },
   );
   return updated;
 }
 
 export async function setPostPublished(postId: string, publish: boolean) {
   const session = await assertCanEditContent();
-  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true, status: true, title: true } });
+  const post = await prisma.post.findUnique({ where: { id: postId } });
   if (!post) throw new UserFacingError("Post not found.");
+  assertPostAccess(session.user, post.type, post.authorId);
+  if (post.type === "NEWS") throw new UserFacingError("Review news from its editor.");
   if (post.status === (publish ? "PUBLISHED" : "DRAFT")) return post; // idempotent
 
   const updated = await prisma.post.update({
-    where: { id: postId },
+    where: { id: postId, updatedAt: post.updatedAt },
     data: {
       status: publish ? "PUBLISHED" : "DRAFT",
       ...(publish && post.status === "DRAFT" ? { publishedAt: new Date() } : {}),
@@ -167,19 +188,22 @@ export async function deletePost(postId: string) {
   const session = await assertCanEditContent();
   const post = await prisma.post.findUnique({
     where: { id: postId },
-    select: { id: true, status: true, title: true, type: true, _count: { select: { comments: true } } },
+    select: { id: true, status: true, title: true, type: true, authorId: true, updatedAt: true, _count: { select: { comments: true } } },
   });
   if (!post) throw new UserFacingError("Post not found.");
+  assertPostAccess(session.user, post.type, post.authorId);
+  if (post.type === "NEWS" && post.status !== "DRAFT") throw new UserFacingError("Return the news item to draft before deleting it.");
   if (post.status === "PUBLISHED" && post._count.comments > 0) {
     throw new UserFacingError("Unpublish this post before deleting it — its comments must be preserved.");
   }
 
-  await prisma.post.delete({ where: { id: postId } });
+  await prisma.post.delete({ where: { id: postId, updatedAt: post.updatedAt } });
   await writeAudit(AUDIT_ACTIONS.postDelete, "Post", postId, { actorId: session.user.id }, { title: post.title });
 }
 
 export async function createSection(input: CreateSectionInput) {
   const session = await assertCanManageSections();
+  assertPostAccess(session.user, input.type);
   // Section slugs are immutable after creation (see updateSection) — the
   // uniqueness scope is (type, slug), so the claim must respect it.
   const slug = await uniqueSlug(input.name, async (candidate) => {
@@ -208,6 +232,7 @@ export async function updateSection(input: UpdateSectionInput) {
   const session = await assertCanManageSections();
   const section = await prisma.section.findUnique({ where: { id: input.sectionId } });
   if (!section) throw new UserFacingError("Section not found.");
+  assertPostAccess(session.user, section.type);
 
   const updated = await prisma.section.update({
     where: { id: input.sectionId },
@@ -229,9 +254,11 @@ export async function deleteSection(sectionId: string) {
   const session = await assertCanManageSections();
   const section = await prisma.section.findUnique({
     where: { id: sectionId },
-    select: { id: true, name: true, _count: { select: { posts: true } } },
+    select: { id: true, name: true, type: true, slug: true, _count: { select: { posts: true } } },
   });
   if (!section) throw new UserFacingError("Section not found.");
+  assertPostAccess(session.user, section.type);
+  if (section.type === "NEWS" && section.slug === "daily") throw new UserFacingError("The default news section is required.");
   if (section._count.posts > 0) {
     throw new UserFacingError("Move or delete the posts in this section before removing it.");
   }

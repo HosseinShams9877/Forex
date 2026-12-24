@@ -2,17 +2,22 @@ import { getTranslator } from "@/core/i18n/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { ArrowUpRight, FileText, Newspaper, Plus } from "lucide-react";
+import { fullName, requireWorkspaceAccess } from "@/core/auth";
+import { localized } from "@/core/i18n/content";
 import { ContentType, PostStatus } from "@/core/db/generated/enums";
 import { adminPageSchema, adminSearchSchema, type AdminSearchParams } from "@/core/lib/admin-search";
 import { formatDate } from "@/core/lib/datetime";
-import { Badge, Button, ButtonLink, Input, ManagementForm, Pagination, Select, Textarea } from "@/core/ui";
+import { Badge, Button, ButtonLink, EmptyState, Input, ManagementForm, Pagination, Select, Textarea } from "@/core/ui";
 import { AdminTable } from "@/core/ui/admin-table";
-import { EditorImageField } from "@/core/ui/editor-image-field";
+import { PostStudio } from "./post-studio";
+import { editorialStatuses } from "../lib/editorial-access";
+import { MarkdownRenderer } from "./markdown-renderer";
 import { segmentForType, typeForSegment } from "../lib/type-route-map";
 import { getEditorialPost, listEditorialPosts, listEditorialSections, listModerationComments } from "../server/admin-queries";
-import { moderateComment, publishEditorialPost, removeEditorialPost, removeEditorialSection, saveEditorialPost, saveEditorialSection } from "../server/admin-actions";
+import { moderateComment, removeEditorialPost, removeEditorialSection, saveEditorialPost, saveEditorialSection } from "../server/admin-actions";
 
-const typeLabels = { ANALYSIS: "Analysis", BLOG: "Blog", TRADE: "Trades" };
+const typeLabels = { ANALYSIS: "Analysis", BLOG: "Blog", TRADE: "Trades", NEWS: "Daily news" };
 
 function getType(segment: string) {
   const type = typeForSegment(segment);
@@ -20,112 +25,128 @@ function getType(segment: string) {
   return type;
 }
 
-export async function AdminPostList({ segment, search }: { segment: string; search: AdminSearchParams }) {
+export async function AdminPostList({ segment, search, own = false }: { segment: string; search: AdminSearchParams; own?: boolean }) {
   const t = await getTranslator();
   const type = getType(segment);
-  const basePath = `/admin/content/${segmentForType(type)}`;
+  const basePath = `${own ? "/analyst" : "/admin/content"}/${segmentForType(type)}`;
   const page = adminPageSchema.parse(search.page);
   const status = z.enum(PostStatus).safeParse(search.status).data;
-  const { rows, totalPages } = await listEditorialPosts(type, page, status);
+  const { rows, totalPages } = await listEditorialPosts(type, page, status, own);
   return (
     <section className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t(typeLabels[type])}</h1>
-        <ButtonLink href={`${basePath}/new`}>{t("New post")}</ButtonLink>
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-gradient-to-b from-surface-muted to-surface p-4 sm:p-6">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+            {type === "NEWS" ? <Newspaper className="size-5" aria-hidden /> : <FileText className="size-5" aria-hidden />}
+          </span>
+          <h1 className="text-2xl font-bold tracking-tight">{t(typeLabels[type])}</h1>
+        </div>
+        <ButtonLink href={`${basePath}/new`}><Plus className="size-4" aria-hidden />{t(type === "NEWS" ? "New news item" : "New post")}</ButtonLink>
       </header>
       <form className="flex flex-wrap items-end gap-3" method="get">
         <div className="text-sm"><label htmlFor="post-filter-status">{t("Status")}</label>
           <Select id="post-filter-status" name="status" defaultValue={status ?? ""}>
-            <option value="">{t("All statuses")}</option><option value="DRAFT">{t("Draft")}</option><option value="PUBLISHED">{t("Published")}</option>
+            <option value="">{t("All statuses")}</option><option value="DRAFT">{t("Draft")}</option>
+            {type === "NEWS" && <option value="IN_REVIEW">{t("In review")}</option>}
+            <option value="PUBLISHED">{t("Published")}</option>
           </Select>
         </div>
         <Button type="submit" variant="outline">{t("Filter")}</Button>
+        {type === "NEWS" && <ButtonLink href={`${basePath}?status=IN_REVIEW`} variant="outline">{t("Review queue")}</ButtonLink>}
       </form>
-      <AdminTable
-        headers={["Title", "Section", "Status", "Views", "Comments", "Updated"]}
-        rows={rows.map((post) => ({ id: post.id, cells: [
-          <Link key="edit" className="font-medium text-link hover:underline" href={`${basePath}/${post.id}/edit`}>{post.title}</Link>,
-          post.section.name, <Badge key="status">{t(post.status)}</Badge>, post.views, post._count.comments, formatDate(post.updatedAt, t.intl),
-        ] }))}
-        empty={t("No posts match these filters.")}
-      />
+      {rows.length === 0 ? <EmptyState icon={FileText} title={t("No posts match these filters.")} /> : (
+        <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
+          {rows.map((post) => (
+            <li key={post.id}>
+              <Link href={`${basePath}/${post.id}/edit`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 hover:bg-surface-muted">
+                <div className="min-w-0 flex-1 basis-44">
+                  <p className="font-semibold [overflow-wrap:anywhere]">{localized(t.locale, post.title, post.titleFa)}</p>
+                  <p className="mt-1 text-xs text-subtle">{post.section.name}{!own && ` · ${fullName(post.author)}`} · {formatDate(post.updatedAt, t.intl)}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Badge tone={post.status === "PUBLISHED" ? "success" : post.status === "IN_REVIEW" ? "warning" : "neutral"}>
+                    {t(post.status === "PUBLISHED" ? "Published" : post.status === "IN_REVIEW" ? "In review" : "Draft")}
+                  </Badge>
+                  <ArrowUpRight className="size-4 text-subtle rtl:-scale-x-100" aria-hidden />
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       <Pagination basePath={basePath} params={{ status }} page={page} totalPages={totalPages} />
     </section>
   );
 }
 
-export async function AdminPostEditor({ segment, id }: { segment: string; id?: string }) {
+export async function AdminPostEditor({ segment, id, own = false }: { segment: string; id?: string; own?: boolean }) {
   const t = await getTranslator();
   const type = getType(segment);
-  const path = `/admin/content/${segmentForType(type)}`;
-  const [sections, post] = await Promise.all([listEditorialSections(type), id ? getEditorialPost(type, id) : null]);
+  const path = `${own ? "/analyst" : "/admin/content"}/${segmentForType(type)}`;
+  const user = await requireWorkspaceAccess(own ? "content.author" : "content.publish");
+  const [sections, post] = await Promise.all([listEditorialSections(type, own), id ? getEditorialPost(type, id, own) : null]);
   if (id && !post) notFound();
+  const statuses = editorialStatuses(user.role, type, post?.status);
+  if (!statuses.length && post) {
+    return <article className="space-y-4 rounded-2xl border border-border bg-surface p-5">
+      <Link href={path} className="text-sm text-link hover:underline">{t("Daily news")}</Link>
+      <h1 className="text-2xl font-semibold">{localized(t.locale, post.title, post.titleFa)}</h1>
+      <p>{t("Published news is managed by the administrator.")}</p>
+      <MarkdownRenderer content={localized(t.locale, post.content, post.contentFa)} />
+      <ButtonLink href={`/news/${post.section.slug}/${post.slug}`} variant="outline">{t("View published post")}</ButtonLink>
+    </article>;
+  }
+  if (sections.length === 0) {
+    return (
+      <section className="mx-auto max-w-md space-y-4 rounded-2xl border border-dashed border-border-strong p-10 text-center">
+        <h1 className="text-xl font-semibold">{t("New post")}</h1>
+        {own ? <p className="text-sm text-muted">{t("Ask an administrator to create a section for this content.")}</p> :
+          <p className="text-sm text-muted">{t("Create a")}{" "}<Link className="text-link underline" href={`/admin/content/sections?type=${type}`}>{t("section")}</Link>{" "}{t("before adding a post.")}</p>}
+      </section>
+    );
+  }
   return (
-    <section className="w-full min-w-0 space-y-6">
-      <Link href={path} className="text-sm text-link hover:underline">{t("Back to")} {t(typeLabels[type])}</Link>
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{post ? t("Edit post") : t("New post")}</h1>
-        {post?.status === "PUBLISHED" && (
-          <Link className="text-sm text-link hover:underline" href={`/${segment}/${post.section.slug}/${post.slug}`}>{t("View published post")}</Link>
-        )}
-      </header>
-      {sections.length === 0 ? (
-        <p>{t("Create a")}{" "}<Link className="text-link underline" href={`/admin/content/sections?type=${type}`}>{t("section")}</Link>{" "}{t("before adding a post.")}</p>
-      ) : (
-        <ManagementForm action={saveEditorialPost.bind(null, type, post?.id ?? null)} label={post ? t("Save post") : t("Create post")}>
-          {post && <input type="hidden" name="expectedUpdatedAt" value={post.updatedAt.toISOString()} />}
-          <label className="w-full text-sm">{t("Title")}<Input required name="title" maxLength={120} defaultValue={post?.title} /></label>
-          {post ? (
-            <div className="text-sm">{t("Section")}{" "}<strong>{post.section.name}</strong><input type="hidden" name="sectionId" value={post.sectionId} /></div>
-          ) : (
-            <div className="w-full text-sm"><label htmlFor="post-section">{t("Section")}</label>
-              <Select id="post-section" name="sectionId" required>{sections.map((section) => <option key={section.id} value={section.id}>{section.name}</option>)}</Select>
-            </div>
-          )}
-          <label className="w-full text-sm">{t("Excerpt")}<Textarea name="excerpt" rows={2} maxLength={300} defaultValue={post?.excerpt ?? ""} /></label>
-          <label className="w-full text-sm">{t("Body (Markdown)")}<Textarea id="editor-post-body" required name="content" rows={12} maxLength={50000} defaultValue={post?.content} /></label>
-          <EditorImageField bodyId="editor-post-body" />
-          <fieldset className="w-full space-y-3 rounded-md border border-border p-3" dir="rtl">
-            <legend className="px-1 text-sm font-medium">{t("Persian translation")}</legend>
-            <label className="block text-sm">{t("Persian title")}<Input name="titleFa" maxLength={120} defaultValue={post?.titleFa ?? ""} /></label>
-            <label className="block text-sm">{t("Persian excerpt")}<Textarea name="excerptFa" rows={2} maxLength={300} defaultValue={post?.excerptFa ?? ""} /></label>
-            <label className="block text-sm">{t("Persian body (Markdown)")}<Textarea id="editor-post-body-fa" name="contentFa" rows={7} maxLength={50000} defaultValue={post?.contentFa ?? ""} /></label>
-            <EditorImageField bodyId="editor-post-body-fa" />
-          </fieldset>
-          <EditorImageField key={post?.coverImage ?? ""} initialCover={post?.coverImage} />
-          <label className="w-full text-sm">{t("Video URL")}<Input name="videoUrl" type="url" maxLength={500} defaultValue={post?.videoUrl ?? ""} /></label>
-          <div className="w-full text-sm"><label htmlFor="post-status">{t("Status")}</label>
-            <Select id="post-status" name="status" defaultValue={post?.status ?? "DRAFT"}>
-              <option value="DRAFT">{t("Draft")}</option><option value="PUBLISHED">{t("Published")}</option>
-            </Select>
-          </div>
-        </ManagementForm>
-      )}
-      {post && (
-        <div className="flex flex-wrap gap-4 border-t border-border pt-4">
-          <ManagementForm action={publishEditorialPost.bind(null, post.status === "DRAFT")} label={post.status === "DRAFT" ? t("Publish") : t("Unpublish")} compact>
-            <input type="hidden" name="postId" value={post.id} />
-          </ManagementForm>
-          {post.status === "DRAFT" && (
-            <ManagementForm action={removeEditorialPost.bind(null, type)} label={t("Delete draft permanently")} danger compact>
+    <PostStudio
+      action={saveEditorialPost.bind(null, type, post?.id ?? null, own)}
+      statuses={statuses}
+      news={type === "NEWS"}
+      backHref={path}
+      typeLabel={t(typeLabels[type])}
+      sections={sections.map(({ id, name }) => ({ id, name }))}
+      post={post && {
+        id: post.id, title: post.title, titleFa: post.titleFa, excerpt: post.excerpt, excerptFa: post.excerptFa,
+        content: post.content, contentFa: post.contentFa, coverImage: post.coverImage, videoUrl: post.videoUrl,
+        status: post.status, sectionId: post.sectionId, sectionName: post.section.name, updatedAt: post.updatedAt.toISOString(),
+        publicHref: `/${segment}/${post.section.slug}/${post.slug}`,
+      }}
+      key={`${post?.id ?? "new"}:${post?.status ?? "DRAFT"}`}
+    >
+      {post?.status === "DRAFT" && (
+        <details className="group rounded-2xl border border-border bg-surface p-4 text-sm">
+          <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-[0.12em] text-subtle">{t("Danger zone")}</summary>
+          <div className="mt-3">
+            <ManagementForm action={removeEditorialPost.bind(null, type, own)} label={t("Delete draft permanently")} danger compact>
               <input type="hidden" name="postId" value={post.id} />
             </ManagementForm>
-          )}
-        </div>
+          </div>
+        </details>
       )}
-    </section>
+    </PostStudio>
   );
 }
 
 export async function AdminSections({ search }: { search: AdminSearchParams }) {
   const t = await getTranslator();
-  const type = z.enum(ContentType).catch("ANALYSIS").parse(search.type);
+  const user = await requireWorkspaceAccess("content.publish");
+  const types = Object.values(ContentType).filter((type) => type !== "NEWS" || user.role === "ADMIN");
+  const requested = z.enum(ContentType).catch("ANALYSIS").parse(search.type);
+  const type = types.includes(requested) ? requested : "ANALYSIS";
   const sections = await listEditorialSections(type);
   return (
     <section className="space-y-5">
       <h1 className="text-2xl font-bold">{t("Sections")}</h1>
       <nav aria-label={t("Content type")} className="flex flex-wrap gap-2">
-        {Object.values(ContentType).map((choice) => (
+        {types.map((choice) => (
           <ButtonLink key={choice} variant={choice === type ? "primary" : "outline"} href={`?type=${choice}`} aria-current={choice === type ? "page" : undefined}>
             {t(typeLabels[choice])}
           </ButtonLink>
@@ -146,7 +167,7 @@ export async function AdminSections({ search }: { search: AdminSearchParams }) {
               <input type="hidden" name="sectionId" value={section.id} />
               <SectionFields section={section} />
             </ManagementForm>
-            {section._count.posts === 0 && (
+            {section._count.posts === 0 && !(type === "NEWS" && section.slug === "daily") && (
               <ManagementForm action={removeEditorialSection} label={t("Delete empty section")} danger compact>
                 <input type="hidden" name="sectionId" value={section.id} />
               </ManagementForm>

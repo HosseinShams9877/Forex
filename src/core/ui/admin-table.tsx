@@ -11,11 +11,11 @@ export async function AdminTable({
   empty?: string;
 }) {
   const t = await getTranslator();
-  if (!rows.length) return <p className="rounded-lg border border-border bg-surface p-5 text-sm text-subtle">{t(empty)}</p>;
+  if (!rows.length) return <p className="rounded-2xl border border-dashed border-border-strong bg-surface p-6 text-center text-sm text-subtle">{t(empty)}</p>;
   return (
-    <TableWrapper>
+    <TableWrapper className="rounded-2xl">
       <Table>
-        <THead><TR>{headers.map((label) => <TH scope="col" key={label}>{t(label)}</TH>)}</TR></THead>
+        <THead className="bg-surface-muted"><TR>{headers.map((label) => <TH scope="col" key={label}>{t(label)}</TH>)}</TR></THead>
         <TBody>
           {rows.map(({ id, cells }) => (
             <TR key={id}>{cells.map((cell, column) => <TD key={headers[column]}>{cell}</TD>)}</TR>

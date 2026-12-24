@@ -23,7 +23,7 @@ export async function PostList({ model, heading }: PostListProps) {
 
   return (
     <div className="w-full px-4 py-10">
-      <header className="mb-6 flex flex-col gap-2">
+      <header className="mb-6 flex flex-col gap-2 rounded-2xl border border-border bg-gradient-to-b from-surface-muted to-surface px-5 py-6 sm:px-8 sm:py-8">
         <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{heading}</h1>
         <p className="text-muted">
           {model.activeSectionSlug

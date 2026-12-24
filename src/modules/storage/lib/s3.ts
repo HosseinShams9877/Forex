@@ -118,6 +118,19 @@ export class S3Storage implements FileStorage {
     };
   }
 
+  async getRange(key: string, start: number, end: number): Promise<ReadableStream<Uint8Array>> {
+    const output = await this.client.send(
+      new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: `bytes=${start}-${end}` }),
+    ).catch((error: unknown) => {
+      if (error instanceof S3ServiceException && error.$metadata.httpStatusCode === 404) {
+        throw new NotFoundError(`No object at key: ${key}`);
+      }
+      throw error;
+    });
+    if (!output.Body) throw new NotFoundError(`No object at key: ${key}`);
+    return output.Body.transformToWebStream();
+  }
+
   async metadata(key: string): Promise<FileMeta | null> {
     try {
       const head = await this.client.send(
@@ -139,13 +152,29 @@ export class S3Storage implements FileStorage {
   }
 
   createZipUploadUrl(key: string, size: number) {
+    return this.createUploadUrl(key, size, "application/zip");
+  }
+
+  createVideoUploadUrl(key: string, size: number, mime: string) {
+    return this.createUploadUrl(key, size, mime);
+  }
+
+  private createUploadUrl(key: string, size: number, mime: string) {
     return getSignedUrl(this.client, new PutObjectCommand({
-      Bucket: this.bucket, Key: key, ContentType: "application/zip",
+      Bucket: this.bucket, Key: key, ContentType: mime,
       ContentLength: size, IfNoneMatch: "*",
     }), { expiresIn: 900, signableHeaders: new Set(["content-length", "if-none-match"]) });
   }
 
-  async promoteZip(sourceKey: string, destinationKey: string, maximumBytes: number): Promise<FileMeta> {
+  promoteZip(sourceKey: string, destinationKey: string, maximumBytes: number) {
+    return this.promoteMedia(sourceKey, destinationKey, "application/zip", maximumBytes);
+  }
+
+  promoteVideo(sourceKey: string, destinationKey: string, size: number, mime: string) {
+    return this.promoteMedia(sourceKey, destinationKey, mime, size, size);
+  }
+
+  private async promoteMedia(sourceKey: string, destinationKey: string, mime: string, maximumBytes: number, exactBytes?: number): Promise<FileMeta> {
     const source = { Bucket: this.bucket, Key: sourceKey };
     const head = await this.client.send(new HeadObjectCommand(source)).catch((error: unknown) => {
       if (error instanceof S3ServiceException && error.$metadata.httpStatusCode === 404) {
@@ -153,24 +182,24 @@ export class S3Storage implements FileStorage {
       }
       throw error;
     });
-    if (!head.ETag || !head.ContentLength || head.ContentLength > maximumBytes) {
-      throw new IntegrityError("Invalid staged ZIP size.");
+    if (!head.ETag || !head.ContentLength || head.ContentLength > maximumBytes || (exactBytes !== undefined && head.ContentLength !== exactBytes)) {
+      throw new IntegrityError("Invalid staged file size.");
     }
     const prefix = await this.client.send(new GetObjectCommand({ ...source, Range: "bytes=0-15", IfMatch: head.ETag }));
     // Refuse an endpoint that ignores Range before consuming any large body.
     if (!prefix.Body || !prefix.ContentRange || !prefix.ContentLength || prefix.ContentLength > 16) {
       if (prefix.Body instanceof Readable) prefix.Body.destroy();
-      throw new IntegrityError("The storage endpoint did not return the ZIP signature range.");
+      throw new IntegrityError("The storage endpoint did not return the file signature range.");
     }
-    if (sniffMimeType(await prefix.Body.transformToByteArray()) !== "application/zip") {
-      throw new IntegrityError("The uploaded object is not a ZIP archive.");
+    if (sniffMimeType(await prefix.Body.transformToByteArray()) !== mime) {
+      throw new IntegrityError(mime === "application/zip" ? "The uploaded object is not a ZIP archive." : "The uploaded object is not a supported video.");
     }
     await this.client.send(new CopyObjectCommand({
       Bucket: this.bucket, Key: destinationKey,
       CopySource: encodeURIComponent(this.bucket) + "/" + sourceKey.split("/").map(encodeURIComponent).join("/"),
-      CopySourceIfMatch: head.ETag, MetadataDirective: "REPLACE", ContentType: "application/zip",
+      CopySourceIfMatch: head.ETag, MetadataDirective: "REPLACE", ContentType: mime,
     }));
-    return { mimeType: "application/zip", sizeBytes: BigInt(head.ContentLength), checksum: checksumHex(head.ChecksumSHA256) };
+    return { mimeType: mime, sizeBytes: BigInt(head.ContentLength), checksum: checksumHex(head.ChecksumSHA256) };
   }
 
   createDownloadUrl(key: string, disposition: string) {
@@ -178,6 +207,12 @@ export class S3Storage implements FileStorage {
       Bucket: this.bucket, Key: key, ResponseContentDisposition: disposition,
       ResponseContentType: "application/zip", ResponseCacheControl: "private, no-store",
     }), { expiresIn: 120 });
+  }
+
+  createVideoPlaybackUrl(key: string, mime: string) {
+    return getSignedUrl(this.client, new GetObjectCommand({
+      Bucket: this.bucket, Key: key, ResponseContentType: mime, ResponseContentDisposition: "inline",
+    }), { expiresIn: 3600 });
   }
 
   async exists(key: string): Promise<boolean> {

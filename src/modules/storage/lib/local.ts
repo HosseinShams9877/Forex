@@ -30,11 +30,13 @@ const PART_SUFFIX = ".part";
  */
 export class LocalStorage implements FileStorage {
   private readonly root: string;
+  private readonly metadataRoot: string;
 
-  constructor(root: string) {
+  constructor(root: string, metadataRoot = root) {
     // Relative paths resolve against the process cwd (project root for both
     // `next dev`/`next start` and the tsx scripts).
     this.root = resolve(root);
+    this.metadataRoot = resolve(metadataRoot);
   }
 
   async put(
@@ -45,12 +47,14 @@ export class LocalStorage implements FileStorage {
   ): Promise<void> {
     assertSafeKey(key);
     const target = join(this.root, key);
+    const metadataPath = this.metaPath(key);
     const part = `${target}${PART_SUFFIX}`;
 
     if (!opts?.replace && (await pathExists(target))) {
       throw new StorageAlreadyExistsError(`Key already exists: ${key}`);
     }
     await mkdir(dirname(target), { recursive: true });
+    if (this.metadataRoot !== this.root) await mkdir(dirname(metadataPath), { recursive: true });
 
     const hasher = createHash("sha256");
     let byteCount = 0n;
@@ -91,7 +95,7 @@ export class LocalStorage implements FileStorage {
     await rename(part, target);
     const stored: FileMeta = { mimeType: meta.mimeType, sizeBytes: byteCount, checksum };
     await writeFile(
-      `${target}${META_SUFFIX}`,
+      metadataPath,
       stringifyJson(stored),
       "utf8",
     ).catch(async (err) => {
@@ -106,7 +110,7 @@ export class LocalStorage implements FileStorage {
     assertSafeKey(key);
     const target = join(this.root, key);
     if (!(await pathExists(target))) throw new NotFoundError(`No object at key: ${key}`);
-    const meta = (await this.readMeta(target)) ?? {
+    const meta = (await this.readMeta(key)) ?? {
       // Orphaned object with no sidecar: serve it with a neutral type. The
       // nosniff header on the egress route keeps this from becoming a
       // content-confusion vector.
@@ -118,18 +122,25 @@ export class LocalStorage implements FileStorage {
     return { key, stream, meta };
   }
 
+  async getRange(key: string, start: number, end: number): Promise<ReadableStream<Uint8Array>> {
+    assertSafeKey(key);
+    const target = join(this.root, key);
+    if (!(await pathExists(target))) throw new NotFoundError(`No object at key: ${key}`);
+    return Readable.toWeb(createReadStream(target, { start, end })) as ReadableStream<Uint8Array>;
+  }
+
   async metadata(key: string): Promise<FileMeta | null> {
     assertSafeKey(key);
     const target = join(this.root, key);
     if (!(await pathExists(target))) return null;
-    return (await this.readMeta(target)) ?? null;
+    return (await this.readMeta(key)) ?? null;
   }
 
   async delete(key: string): Promise<void> {
     assertSafeKey(key);
     const target = join(this.root, key);
     await silentUnlink(target);
-    await silentUnlink(`${target}${META_SUFFIX}`);
+    await silentUnlink(this.metaPath(key));
   }
 
   async exists(key: string): Promise<boolean> {
@@ -146,9 +157,13 @@ export class LocalStorage implements FileStorage {
     return `/api/files/${key}`;
   }
 
-  private async readMeta(target: string): Promise<FileMeta | null> {
+  private metaPath(key: string) {
+    return join(this.metadataRoot, key) + META_SUFFIX;
+  }
+
+  private async readMeta(key: string): Promise<FileMeta | null> {
     try {
-      const raw = await readFile(`${target}${META_SUFFIX}`, "utf8");
+      const raw = await readFile(this.metaPath(key), "utf8");
       return parseJsonWithBigInt<FileMeta>(raw, ["sizeBytes"]);
     } catch {
       return null;

@@ -9,12 +9,13 @@ import { EXTENSION_ALLOWLIST, UploadPurpose } from "./validation";
  * safe key because user input never participates in building one.
  */
 
-export type StorageScope = "courses" | "covers" | "avatars" | "tmp";
+export type StorageScope = "courses" | "covers" | "avatars" | "videos" | "tmp";
 
 const SCOPE_OF_PURPOSE: Record<UploadPurpose, StorageScope> = {
   "course-file": "courses",
   "cover-image": "covers",
   avatar: "avatars",
+  "post-video": "videos",
 };
 
 /** Server-generated ids (cuid, upload tokens, user ids) — the only id shape a key may carry. */
@@ -63,7 +64,7 @@ export function tmpKey(uploadId: string): string {
 }
 
 /** Egress policy class — see lib/policy.ts. */
-export type KeyClass = "course-file" | "public-image" | "tmp";
+export type KeyClass = "course-file" | "public-image" | "public-video" | "tmp";
 
 /**
  * Classify a key for the egress route. Returns `null` for anything that is not
@@ -73,6 +74,7 @@ export type KeyClass = "course-file" | "public-image" | "tmp";
 export function classifyKey(key: string): KeyClass | null {
   if (key.startsWith("courses/")) return "course-file";
   if (key.startsWith("covers/") || key.startsWith("avatars/")) return "public-image";
+  if (/^videos\/[A-Za-z0-9_-]{1,64}\.(?:mp4|webm)$/.test(key)) return "public-video";
   if (key.startsWith("tmp/")) return "tmp";
   return null;
 }

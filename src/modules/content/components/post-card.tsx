@@ -24,7 +24,7 @@ export async function PostCard({ post, heading: Heading = "h3" }: PostCardProps)
   const href = `${base}/${post.slug}`;
 
   return (
-    <article className="group relative flex flex-col gap-3 rounded-lg border border-border bg-surface p-5 shadow-sm transition-colors hover:border-border-strong">
+    <article className="group relative flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-5 shadow-sm transition-colors hover:border-primary/40">
       {post.coverImage && (
         // eslint-disable-next-line @next/next/no-img-element -- Uploaded images have no fixed dimensions.
         <img src={post.coverImage} alt="" loading="lazy" className="h-36 w-full rounded-md border border-border object-cover" />
